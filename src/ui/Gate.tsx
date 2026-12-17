@@ -73,13 +73,13 @@ export function Gate({ onPass, onFail }: GateProps) {
               {d}
             </button>
           ))}
-          <button type="button" className="gate-key gate-back" aria-label="Backspace" onClick={backspace}>
+          <button type="button" className="gate-key gate-back" aria-label={pt("gateBackspace", lang)} onClick={backspace}>
             ⌫
           </button>
           <button type="button" className="gate-key" onClick={() => press("0")}>
             0
           </button>
-          <button type="button" className="gate-key gate-clear" aria-label="Clear" onClick={() => setInput("")}>
+          <button type="button" className="gate-key gate-clear" aria-label={pt("gateClear", lang)} onClick={() => setInput("")}>
             C
           </button>
         </div>

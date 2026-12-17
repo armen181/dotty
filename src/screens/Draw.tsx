@@ -132,6 +132,9 @@ function DrawScreen({ picture }: { picture: Picture }) {
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       detach();
+      // Old iPads: keep page canvas memory low while away from the drawing screen.
+      picture.live.width = 0;
+      picture.live.height = 0;
       engine.onChange = () => {};
       engine.onEffect = () => {};
       clearTimeout(saveTimer.current);

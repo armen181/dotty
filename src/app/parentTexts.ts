@@ -24,6 +24,18 @@ export const PARENT_TEXTS = {
     ru: "Не совсем. Попробуй ещё раз!",
     de: "Nicht ganz. Versuch es noch einmal!",
   },
+  gateBackspace: {
+    en: "Backspace",
+    hy: "Ջնջել թվանշանը",
+    ru: "Стереть цифру",
+    de: "Ziffer löschen",
+  },
+  gateClear: {
+    en: "Clear",
+    hy: "Մաքրել",
+    ru: "Очистить",
+    de: "Leeren",
+  },
   gateWrongTwice: {
     en: "Let's go back home.",
     hy: "Վերադառնանք գլխավոր էջ։",

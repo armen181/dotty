@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
+import { pt } from "../app/parentTexts.ts";
 import { playCrumple } from "../audio/sounds.ts";
 import { speak } from "../audio/voice.ts";
 import { go } from "../app/nav.ts";
@@ -51,6 +52,7 @@ function ThumbCard({
   throwMode,
   opening,
   throwingId,
+  label,
   onOpen,
   onAskThrow,
 }: {
@@ -58,6 +60,7 @@ function ThumbCard({
   throwMode: boolean;
   opening: boolean;
   throwingId: string | null;
+  label: string;
   onOpen: (record: SavedPicture) => void;
   onAskThrow: (record: SavedPicture) => void;
 }) {
@@ -74,7 +77,7 @@ function ThumbCard({
       className={`pic-card${opening ? " growing" : ""}${throwingId === record.id ? " thrown" : ""}`}
       style={{ "--tilt": `${tilt}deg` } as CSSProperties}
       data-id={record.id}
-      aria-label="Saved picture"
+      aria-label={label}
       onClick={() => (throwMode ? onAskThrow(record) : onOpen(record))}
     >
       {url ? <img className="pic-thumb" src={url} alt="" draggable={false} /> : <span className="pic-placeholder" />}
@@ -209,6 +212,7 @@ export function Gallery() {
               throwMode={throwMode}
               opening={openingId === r.id}
               throwingId={throwingId}
+              label={pt("savedCount", lang)}
               onOpen={(rec) => void openSaved(rec)}
               onAskThrow={(rec) => {
                 setAskDelete(rec);

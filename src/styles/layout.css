@@ -122,7 +122,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 /* connect sheet */
 .sheet-backdrop{position:fixed;inset:0;z-index:80;background:rgba(43,36,64,.45);display:grid;align-items:end}
 .sheet-panel{position:relative;width:100%;height:70dvh;background:var(--paper);border-radius:34px 34px 0 0;box-shadow:0 -8px 0 rgba(43,36,64,.15);padding:18px calc(var(--pad) + var(--safe-r)) calc(16px + var(--safe-b)) calc(var(--pad) + var(--safe-l));overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:12px}
-.sheet-close{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 4px 0 #C9C2DD;font:inherit;font-size:26px;font-weight:900;color:var(--ink);line-height:1;padding:0}
+.sheet-close{position:absolute;top:10px;right:12px;width:56px;height:56px;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 4px 0 #C9C2DD;font:inherit;font-size:26px;font-weight:900;color:var(--ink);line-height:1;padding:0}
 .connect-dotty{width:110px;height:120px;flex:none}
 .connect-dotty svg{width:100%;height:100%;display:block}
 .power-picture{width:min(240px,70vw);height:auto;flex:none}
@@ -133,7 +133,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .connect-go svg{height:68px;width:auto;display:block}
 .connect-go img{height:52px;width:auto}
 .connect-go:disabled{opacity:.5}
-.link-btn{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:#fff;border:3px solid #C9C2DD;border-radius:16px;padding:8px 14px;min-height:40px;text-decoration:underline;text-underline-offset:3px}
+.link-btn{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:#fff;border:3px solid #C9C2DD;border-radius:16px;padding:8px 14px;min-height:56px;text-decoration:underline;text-underline-offset:3px}
 .connect-help{background:#FFF6E5;border-radius:18px;padding:12px;font-size:16px;display:grid;gap:8px;max-width:420px}
 .connect-help ul{margin:0;padding-left:20px;display:grid;gap:4px}
 .label-question{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
@@ -258,7 +258,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .confirm-btn.trash img{width:80%;height:80%;object-fit:contain}
 .confirm-btn.heart{width:142px;height:142px;box-shadow:0 8px 0 #C9C2DD}
 /* stamp tabs icon-only */
-.stamp-tab{display:grid;place-items:center;padding:4px;min-width:52px;width:52px;height:52px}
+.stamp-tab{display:grid;place-items:center;padding:4px;min-width:56px;width:56px;height:56px}
 .stamp-tab img{width:80%;height:80%;object-fit:contain;pointer-events:none}
 .stamp-tab span{font-size:24px;font-weight:900;color:var(--ink);line-height:1}
 /* gear hold ring */
@@ -291,7 +291,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .parent-card p{margin:0;line-height:1.35}
 .parent-card a{color:#2E7BFF;font-weight:800}
 .parent-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-.parent-btn{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;min-height:44px}
+.parent-btn{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;min-height:56px}
 .parent-btn.go{background:#2FD07A;border-color:#1B9A57;color:var(--ink);font-weight:900}
 .parent-btn.danger{background:#FF6B5E;border-color:#C23F34;color:var(--ink);font-weight:900}
 .parent-btn:disabled{opacity:1;background:#F4EEFF;border-color:#C9C2DD;color:var(--ink)}
@@ -308,7 +308,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .parent-range input{width:100%;accent-color:#2FD07A;height:32px}
 .parent-field,.parent-select{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
 .parent-seg{display:flex;flex-wrap:wrap;gap:8px}
-.parent-seg button{font:inherit;font-size:16px;font-weight:800;min-width:48px;height:44px;padding:0 10px;border-radius:14px;border:3px solid #C9C2DD;background:#fff;color:var(--ink)}
+.parent-seg button{font:inherit;font-size:16px;font-weight:800;min-width:56px;height:56px;padding:0 10px;border-radius:14px;border:3px solid #C9C2DD;background:#fff;color:var(--ink)}
 .parent-seg button.on{background:#FFF3B0;border-color:var(--ink)}
 .parent-check{display:flex;align-items:center;gap:10px;font-weight:800;min-height:36px}
 .parent-check input{width:26px;height:26px;accent-color:#2FD07A}
