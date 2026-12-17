@@ -6,6 +6,7 @@ import { useApp } from "../app/store.ts";
 
 const store = createStore("dotty-pictures", "pictures");
 const INDEX_KEY = "gallery:index";
+/** From this number on the gallery asks the child to make room. A drawing is never refused or dropped. */
 export const MAX_PICTURES = 60;
 
 export type SavedPhoto = { grey: Blob; look: "photo" | "comic" };
@@ -24,8 +25,8 @@ export type SavedPicture = {
 };
 
 export type SaveResult =
-  | { ok: true; record: SavedPicture }
-  | { ok: false; reason: "full" | "error" };
+  | { ok: true; record: SavedPicture; full: boolean }
+  | { ok: false };
 
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -81,6 +82,8 @@ function findOrientation(label: Label, pageWidthMm: number, pageHeightMm: number
 
 let askedPersist = false;
 let saveQueue: Promise<unknown> = Promise.resolve();
+/** Drawings the device had no space for. Kept in memory and tried again with every later save or after a deletion. */
+const unsaved = new Map<string, Picture>();
 
 async function readIndex(): Promise<string[]> {
   const raw = await get<string[]>(INDEX_KEY, store).catch(() => undefined);
@@ -116,10 +119,6 @@ async function doSavePicture(picture: Picture): Promise<SaveResult> {
   try {
     const index = await readIndex();
     const exists = index.includes(picture.id);
-    if (!exists && index.length >= MAX_PICTURES) {
-      setGalleryFullNotice(true);
-      return { ok: false, reason: "full" };
-    }
     const existing = exists ? await get<SavedPicture>(`picture:${picture.id}`, store) : undefined;
     const record = await buildRecord(picture, existing);
     // Write the picture first and only then update the list.
@@ -133,20 +132,28 @@ async function doSavePicture(picture: Picture): Promise<SaveResult> {
       askedPersist = true;
       void navigator.storage?.persist?.().catch(() => {});
     }
+    unsaved.delete(picture.id);
     setStorageError(null);
-    return { ok: true, record };
+    const full = nextIndex.length > MAX_PICTURES;
+    if (full) setGalleryFullNotice(true);
+    return { ok: true, record, full };
   } catch (e) {
     console.warn("saving picture failed", e);
     setStorageError("Storage is full or unavailable; the picture stays in memory.");
-    return { ok: false, reason: "error" };
+    unsaved.set(picture.id, picture);
+    return { ok: false };
   }
 }
 
 /** Serialises saves so an older write can never overwrite a newer one. */
 export function savePicture(picture: Picture): Promise<SaveResult> {
   const run = saveQueue.then(() => doSavePicture(picture));
-  saveQueue = run.catch(() => {});
+  saveQueue = run.then(() => retryUnsaved(picture.id)).catch(() => {});
   return run;
+}
+
+async function retryUnsaved(except?: string): Promise<void> {
+  for (const picture of [...unsaved.values()]) if (picture.id !== except) await doSavePicture(picture);
 }
 
 export async function listPictures(): Promise<SavedPicture[]> {
@@ -166,6 +173,7 @@ export async function deletePicture(id: string): Promise<void> {
     const index = await readIndex();
     await set(INDEX_KEY, index.filter((x) => x !== id), store);
     await del(`picture:${id}`, store);
+    await retryUnsaved();
   } catch (e) {
     console.warn("deleting picture failed", e);
   }

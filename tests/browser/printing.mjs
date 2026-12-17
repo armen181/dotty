@@ -228,6 +228,14 @@ try {
     const text = await sheet.textContent();
     assert.ok(text.includes("beacio"), "beacio instructions shown");
     assert.ok(text.includes("Manage Extensions"), "Safari extension steps shown");
+    assert.equal(await sheet.getByRole("button", { name: "Save the picture" }).count(), 0, "nothing to save yet");
+    await sheet.locator(".sheet-close").click();
+    await page.getByRole("button", { name: "Draw", exact: true }).click();
+    await page.locator(".screen.draw .sheet canvas").first().waitFor();
+    await page.locator(".draw .top .btn").first().click();
+    await page.locator(".screen.home").waitFor();
+    await page.getByRole("button", { name: "Dotty" }).click();
+    await sheet.waitFor();
     assert.equal(await sheet.getByRole("button", { name: "Save the picture" }).count(), 1, "save picture share button");
     console.log("iPhone unsupported page ok");
     await context.close();

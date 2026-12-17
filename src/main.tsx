@@ -32,8 +32,16 @@ document.addEventListener(
   { capture: true },
 );
 
-// Android: try to enter full screen on the first tap.
-document.addEventListener("pointerdown", () => requestAppFullscreen(), { once: true });
+// Android: full screen on a tap at home. It must be "click": browsers do not accept a finger going down as a user
+// gesture. Not inside dialogs, because asking uses up the gesture that the Bluetooth list needs.
+document.addEventListener(
+  "click",
+  (e) => {
+    if (useApp.getState().screen !== "home" || (e.target as Element | null)?.closest('[role="dialog"]')) return;
+    requestAppFullscreen();
+  },
+  { capture: true },
+);
 
 // Apply service-worker updates only while on the home screen, never during drawing or printing.
 let pendingUpdate = false;

@@ -3,7 +3,6 @@ import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
 import { speak } from "../audio/voice.ts";
 import { pt } from "../app/parentTexts.ts";
-import { bitmapToRgba, type Bitmap1 } from "../core/printPipeline.ts";
 import { isApple, isIOSNonSafari } from "../app/device.ts";
 import {
   LABELS,
@@ -14,7 +13,7 @@ import {
   type Label,
 } from "../app/label.ts";
 import { printer, usePrinterState } from "../app/printer.ts";
-import { composePicturePreview } from "../app/previewDom.ts";
+import { colourCanvas } from "../app/picture.ts";
 import { useApp } from "../app/store.ts";
 import { Dotty } from "./Dotty.tsx";
 
@@ -76,7 +75,7 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
   const resolvedRef = useRef(false);
 
   const apple = isApple();
-  const unsupportedApple = state.status === "unsupported" && apple;
+  const unsupported = state.status === "unsupported";
   const asking =
     state.status === "ready" &&
     !chosenHere &&
@@ -94,11 +93,7 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
 
   const connect = (showAll = false) => {
     if (state.status === "connecting" || state.status === "printing") return;
-    if (!showAll && (state.status === "asleep" || printer.hasDevice())) {
-      void printer.reopen();
-      return;
-    }
-    void printer.connect(showAll).catch(() => {});
+    void (showAll ? printer.connect(true) : printer.wake()).catch(() => {});
   };
 
   useEffect(() => {
@@ -122,22 +117,8 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
     if (saving) return;
     setSaving(true);
     try {
-      let bitmap: Bitmap1;
-      if (picture) {
-        bitmap = composePicturePreview(picture, generalLabel, 8, 384).bitmap;
-      } else {
-        const bits = new Uint8Array(384 * 240);
-        bitmap = { width: 384, height: 240, bits };
-      }
-      const rgba = bitmapToRgba(bitmap);
-      const canvas = document.createElement("canvas");
-      canvas.width = rgba.width;
-      canvas.height = rgba.height;
-      canvas.getContext("2d")!.putImageData(
-        new ImageData(new Uint8ClampedArray(rgba.data), rgba.width, rgba.height),
-        0,
-        0,
-      );
+      if (!picture) return;
+      const canvas = colourCanvas(picture);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) return;
       const file = new File([blob], "dotty-sticker.png", { type: "image/png" });
@@ -170,22 +151,32 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
         aria-label={PHRASES.connect[lang]}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        {unsupportedApple ? (
+        {unsupported ? (
           <div className="connect-iphone">
             <Dotty mood="needsHelp" />
-            <h2>{PHRASES.connect[lang]}</h2>
-            <ol>
-              <li>{pt("iphoneStep1", lang)}</li>
-              <li>{pt("iphoneStep2", lang)}</li>
-              <li>{pt("iphoneStep3", lang)}</li>
-            </ol>
-            <p>
-              {pt("beacioPrivacy", lang)}{" "}
-              <a href="https://beacio.com/privacy" target="_blank" rel="noreferrer">
-                {pt("printerHelpLink", lang)}
-              </a>
-            </p>
-            {isIOSNonSafari() && <p className="iphone-note">{pt("openInSafari", lang)}</p>}
+            {apple ? (
+              <>
+                <h2>{PHRASES.connect[lang]}</h2>
+                <ol>
+                  <li>{pt("iphoneStep1", lang)}</li>
+                  <li>{pt("iphoneStep2", lang)}</li>
+                  <li>{pt("iphoneStep3", lang)}</li>
+                </ol>
+                <p>
+                  {pt("beacioPrivacy", lang)}{" "}
+                  <a href="https://beacio.com/privacy" target="_blank" rel="noreferrer">
+                    {pt("printerHelpLink", lang)}
+                  </a>
+                </p>
+                {isIOSNonSafari() && <p className="iphone-note">{pt("openInSafari", lang)}</p>}
+              </>
+            ) : (
+              <>
+                <h2>{pt("printerUnsupported", lang)}</h2>
+                <p className="iphone-note">{pt("openInChrome", lang)}</p>
+              </>
+            )}
+            {picture && (
             <button
               type="button"
               className="connect-go save-picture"
@@ -195,6 +186,7 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
               <img src="/icons/1F5BC.svg" alt="" />
               <span>{PHRASES.savePicture[lang]}</span>
             </button>
+            )}
           </div>
         ) : (
           <>
@@ -232,7 +224,6 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
                   className="connect-go"
                   data-action="connect"
                   aria-label={PHRASES.connect[lang]}
-                  disabled={state.status === "unsupported" && !apple}
                   onClick={() => connect(false)}
                 >
                   <Dotty mood="happy" showPaper={false} />

@@ -77,6 +77,9 @@ try {
     const { context, page } = await newPage();
     await page.waitForTimeout(650);
     assert.equal(await page.evaluate(() => window.__audio.ctx), 0, "AudioContext waits for first tap");
+    // First tap beside the buttons: Dotty says hello. (On a card, the card's own name is spoken instead.)
+    await page.mouse.click(206, 40);
+    await page.waitForTimeout(50);
     const drawCard = page.getByRole("button", { name: "Draw", exact: true });
     const card = await boxOf(drawCard);
     await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);

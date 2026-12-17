@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { INKS } from "../core/inks.ts";
-import { bitmapToRgba, type Bitmap1 } from "../core/printPipeline.ts";
+import type { Bitmap1 } from "../core/printPipeline.ts";
 import { APP_VERSION } from "../app/constants.ts";
 import { isApple } from "../app/device.ts";
 import { useInstallAvailable, promptInstall } from "../app/install.ts";
 import { geometryFor, LABELS, normaliseLabel, rememberLabelForRoll, type Label } from "../app/label.ts";
 import { go } from "../app/nav.ts";
 import { pt } from "../app/parentTexts.ts";
-import { composePicturePreview } from "../app/previewDom.ts";
+import { colourCanvas } from "../app/picture.ts";
 import { printer, usePrinterState } from "../app/printer.ts";
 import { useApp } from "../app/store.ts";
 import { deletePicture, listPictures, loadPicture } from "../storage/pictures.ts";
@@ -239,17 +239,7 @@ export function Parents() {
       const list = await listPictures();
       for (const record of list) {
         const picture = await loadPicture(record);
-        const lbl = normaliseLabel(record.label) ?? label;
-        const { bitmap } = composePicturePreview(picture, lbl, 8, 384);
-        const rgba = bitmapToRgba(bitmap);
-        const c = document.createElement("canvas");
-        c.width = rgba.width;
-        c.height = rgba.height;
-        c.getContext("2d")!.putImageData(
-          new ImageData(new Uint8ClampedArray(rgba.data), rgba.width, rgba.height),
-          0,
-          0,
-        );
+        const c = colourCanvas(picture);
         const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/png"));
         if (!blob) continue;
         const url = URL.createObjectURL(blob);
@@ -259,8 +249,8 @@ export function Parents() {
         document.body.appendChild(a);
         a.click();
         a.remove();
+        await new Promise((r) => setTimeout(r, 400));
         URL.revokeObjectURL(url);
-        await new Promise((r) => setTimeout(r, 120));
       }
     } finally {
       setBusyPictures(false);
@@ -310,7 +300,7 @@ export function Parents() {
           {printerState.labelsLeft !== undefined && (
             <p>{pt("labelsLeft", lang)}: {printerState.labelsLeft}</p>
           )}
-          {printerState.rollBarcode && <p>Roll: {printerState.rollBarcode}</p>}
+          {printerState.rollBarcode && <p>{pt("label", lang)}: {printerState.rollBarcode}</p>}
           <div className="parent-row">
             {printerState.status === "ready" || printerState.status === "printing" ? (
               <button type="button" className="parent-btn" onClick={() => void printer.disconnect()}>

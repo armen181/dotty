@@ -20,7 +20,7 @@ export const isIOSNonSafari = (): boolean =>
   isIOS() && /CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
 
 export function requestAppFullscreen(): void {
-  if (!isAndroid()) return;
+  if (!isAndroid() || document.fullscreenElement) return;
   void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
 }
 

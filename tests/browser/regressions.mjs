@@ -1,0 +1,347 @@
+// One check per bug found in the audit of 17 December 2026. Real touch events, real browser rules.
+import assert from "node:assert/strict";
+import { boxOf, launchBrowser, startPreview } from "./helpers.mjs";
+
+const preview = await startPreview();
+const browser = await launchBrowser();
+const ANDROID =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const only = process.argv[2];
+let failed = 0;
+
+async function check(name, fn) {
+  if (only && !name.includes(only)) return;
+  try {
+    await fn();
+    console.log(`ok    ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL  ${name}\n      ${String(e.message ?? e).split("\n")[0]}`);
+  }
+}
+
+async function open({ query = "", init, ua, width = 412, height = 915 } = {}) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    hasTouch: true,
+    isMobile: true,
+    acceptDownloads: true,
+    ...(ua ? { userAgent: ua } : {}),
+  });
+  if (init) await context.addInitScript(init);
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.goto(preview.url + query, { waitUntil: "networkidle" });
+  await sleep(900);
+  return { context, page, cdp: await context.newCDPSession(page) };
+}
+
+const touch = (cdp, type, points) =>
+  cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })) });
+
+async function tapAt(cdp, x, y) {
+  await touch(cdp, "touchStart", [[x, y]]);
+  await sleep(60);
+  await touch(cdp, "touchEnd", []);
+}
+async function tap(cdp, locator) {
+  await locator.waitFor();
+  const b = await boxOf(locator);
+  await tapAt(cdp, b.x + b.width / 2, b.y + b.height / 2);
+}
+
+/** Draws one line. `during` runs while the finger is still down. */
+async function stroke(page, cdp, from, to, during) {
+  const b = await boxOf(page.locator(".screen.draw .sheet"));
+  const at = (t) => [
+    b.x + b.width * (from[0] + (to[0] - from[0]) * t),
+    b.y + b.height * (from[1] + (to[1] - from[1]) * t),
+  ];
+  await touch(cdp, "touchStart", [at(0)]);
+  for (let i = 1; i <= 10; i++) {
+    await touch(cdp, "touchMove", [at(i / 10)]);
+    await sleep(16);
+  }
+  await sleep(80);
+  const result = during ? await during() : undefined;
+  await touch(cdp, "touchEnd", []);
+  await sleep(500);
+  return result;
+}
+
+async function openDraw(page, cdp) {
+  await tap(cdp, page.getByRole("button", { name: "Draw", exact: true }));
+  await page.locator(".draw .sheet canvas").first().waitFor();
+  await sleep(700);
+}
+const goHome = async (page, cdp) => {
+  await tap(cdp, page.locator(".draw .top .btn").first());
+  await page.locator(".screen.home").waitFor();
+  await sleep(700);
+};
+
+const liveInk = (page) =>
+  page.evaluate(() => {
+    const c = document.querySelector('canvas[data-layer="live"]');
+    if (!c.width || !c.height) return 0;
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+    return n;
+  });
+
+/** A fake voice, so spoken lines can be counted. */
+const voiceSpy = () => {
+  window.__said = [];
+  window.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+    }
+  };
+  SpeechSynthesis.prototype.speak = function (u) {
+    window.__said.push({ text: u.text, allowed: navigator.userActivation.hasBeenActive });
+  };
+  SpeechSynthesis.prototype.cancel = () => {};
+  Object.defineProperty(SpeechSynthesis.prototype, "getVoices", { value: () => [{ lang: "en-US", name: "x" }] });
+};
+
+/** Multiplies the one saved picture until `total` are stored. */
+const fillGallery = (page, total) =>
+  page.evaluate(async (total) => {
+    const db = await new Promise((res) => {
+      const r = indexedDB.open("dotty-pictures");
+      r.onsuccess = () => res(r.result);
+    });
+    const tx = db.transaction("pictures", "readwrite");
+    const store = tx.objectStore("pictures");
+    const read = (k) => new Promise((res) => (store.get(k).onsuccess = (e) => res(e.target.result)));
+    const ids = await read("gallery:index");
+    const record = await read(`picture:${ids[0]}`);
+    for (let i = ids.length; i < total; i++) {
+      store.put({ ...record, id: `copy-${i}`, createdAt: record.createdAt - i * 1000 }, `picture:copy-${i}`);
+      ids.push(`copy-${i}`);
+    }
+    store.put(ids, "gallery:index");
+    await new Promise((res) => (tx.oncomplete = res));
+    db.close();
+  }, total);
+
+await check("line stays visible under the finger after a visit to the preview", async () => {
+  const { context, page, cdp } = await open();
+  await openDraw(page, cdp);
+  await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
+  await tap(cdp, page.locator(".draw .top .btn.go"));
+  await page.locator(".prev .label").waitFor();
+  await sleep(700);
+  await tap(cdp, page.locator(".prev .top .btn"));
+  await page.locator(".draw .sheet canvas").first().waitFor();
+  await sleep(700);
+  const ink = await stroke(page, cdp, [0.2, 0.5], [0.8, 0.6], () => liveInk(page));
+  await context.close();
+  assert.ok(ink > 500, `pixels shown while the finger is down: ${ink}`);
+});
+
+await check("back button during a print keeps Print usable and counts the sticker", async () => {
+  const { context, page, cdp } = await open({ query: "?sim=1" });
+  await openDraw(page, cdp);
+  await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
+  await tap(cdp, page.locator(".draw .top .btn.go"));
+  await page.locator(".prev .big").waitFor();
+  await sleep(800);
+  await tap(cdp, page.locator(".prev .big"));
+  await sleep(600);
+  await tap(cdp, page.locator(".connect-go"));
+  await page.locator(".label-choice").first().waitFor({ timeout: 15000 });
+  await sleep(300);
+  await tap(cdp, page.locator(".label-choice").first());
+  await page.locator(".screen.printing").waitFor({ timeout: 10000 });
+  await sleep(900);
+  await page.goBack();
+  await page.locator(".screen.home").waitFor();
+  await sleep(11000);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("dotty.dailyCount") ?? "{}").count);
+  await openDraw(page, cdp);
+  await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
+  await tap(cdp, page.locator(".draw .top .btn.go"));
+  await page.locator(".prev .big").waitFor();
+  await sleep(1200);
+  const disabled = await page.locator(".prev .big").isDisabled();
+  await context.close();
+  assert.equal(disabled, false, "Print stays locked");
+  assert.equal(stored, 1, `sticker counted: ${stored}`);
+});
+
+await check("a drawing made with a full gallery is kept, and the gallery asks for room", async () => {
+  const { context, page, cdp } = await open();
+  await openDraw(page, cdp);
+  await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
+  await goHome(page, cdp);
+  await fillGallery(page, 60);
+  await openDraw(page, cdp);
+  await stroke(page, cdp, [0.1, 0.1], [0.9, 0.9]);
+  await tap(cdp, page.locator(".draw .top .btn").first());
+  await page.locator(".gallery-grid.throw-mode").waitFor({ timeout: 4000 });
+  await sleep(500);
+  const cards = await page.locator(".pic-card").count();
+  const first = await page.locator(".pic-card").first().getAttribute("data-id");
+  await context.close();
+  assert.equal(cards, 61, `cards: ${cards}`);
+  assert.ok(first.startsWith("pic-"), "newest drawing first");
+});
+
+await check("full screen opens on the first real finger tap (Android)", async () => {
+  const { context, page, cdp } = await open({ ua: ANDROID });
+  // Raw touch: Playwright's own calls would count as a user gesture and hide the bug.
+  await tapAt(cdp, 206, 500);
+  await sleep(1200);
+  const full = await page.evaluate(() => !!document.fullscreenElement);
+  await context.close();
+  assert.equal(full, true, "not in full screen");
+});
+
+await check("hello is said once per visit, and only when the browser allows sound", async () => {
+  const { context, page, cdp } = await open({ init: voiceSpy });
+  for (let i = 0; i < 3; i++) {
+    await openDraw(page, cdp);
+    await goHome(page, cdp);
+  }
+  const said = await page.evaluate(() => window.__said);
+  await context.close();
+  const hello = said.filter((s) => s.text.startsWith("Hi!"));
+  assert.equal(hello.length, 1, `hello said ${hello.length} times`);
+  assert.ok(said.every((s) => s.allowed), "a line was spoken before the browser allows it");
+});
+
+await check("save all gives the colourful drawing", async () => {
+  const { context, page, cdp } = await open();
+  await openDraw(page, cdp);
+  await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
+  await goHome(page, cdp);
+  const gear = await boxOf(page.locator(".gear-wrap .btn"));
+  await touch(cdp, "touchStart", [[gear.x + 28, gear.y + 28]]);
+  await sleep(2300);
+  await touch(cdp, "touchEnd", []);
+  const [a, b] = (await page.locator(".gate-question").innerText()).match(/\d+/g).map(Number);
+  for (const d of String(a * b)) await page.locator(".gate-key", { hasText: new RegExp(`^${d}$`) }).click();
+  await page.locator(".parents-scroll").waitFor();
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: /save all/i }).click();
+  const stream = await (await waiting).createReadStream();
+  const chunks = [];
+  for await (const c of stream) chunks.push(c);
+  const info = await page.evaluate(async (b64) => {
+    const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]));
+    const c = new OffscreenCanvas(img.width, img.height);
+    c.getContext("2d").drawImage(img, 0, 0);
+    const d = c.getContext("2d").getImageData(0, 0, img.width, img.height).data;
+    let red = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 100) red++;
+    return { width: img.width, red };
+  }, Buffer.concat(chunks).toString("base64"));
+  await context.close();
+  assert.ok(info.red > 500, `red pixels in the file: ${info.red}`);
+  assert.equal(info.width, 720, "full drawing size");
+});
+
+await check("a round label gives a round page", async () => {
+  const { context, page, cdp } = await open({
+    init: () =>
+      localStorage.setItem("dotty.settings", JSON.stringify({ version: 1, label: { widthMm: 50, heightMm: 50, round: true } })),
+  });
+  await openDraw(page, cdp);
+  const hit = await page.evaluate(() => {
+    const r = document.querySelector(".draw .sheet").getBoundingClientRect();
+    const inSheet = (x, y) => !!document.elementFromPoint(x, y)?.closest(".sheet");
+    return { corner: inSheet(r.left + r.width * 0.06, r.top + r.height * 0.06), middle: inSheet(r.left + r.width / 2, r.top + r.height / 2) };
+  });
+  await context.close();
+  assert.deepEqual(hit, { corner: false, middle: true });
+});
+
+await check("without Bluetooth the sheet explains itself and can save the picture", async () => {
+  const { context, page, cdp } = await open({
+    init: () => Object.defineProperty(Navigator.prototype, "bluetooth", { get: () => undefined }),
+  });
+  await openDraw(page, cdp);
+  await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
+  await tap(cdp, page.locator(".draw .top .btn.go"));
+  await page.locator(".prev .big").waitFor();
+  await sleep(800);
+  await tap(cdp, page.locator(".prev .big"));
+  await page.locator(".connect-sheet").waitFor();
+  await sleep(400);
+  const text = await page.locator(".connect-sheet").innerText();
+  const save = await page.getByRole("button", { name: "Save the picture" }).count();
+  const dead = await page.locator(".connect-sheet button:disabled").count();
+  await context.close();
+  assert.ok(text.includes("Chrome"), "says which browser can print");
+  assert.equal(save, 1, "offers to save the picture");
+  assert.equal(dead, 0, "no greyed-out button");
+});
+
+await check("opening many pages keeps one fill worker", async () => {
+  const { context, page, cdp } = await open();
+  for (let i = 0; i < 4; i++) {
+    await openDraw(page, cdp);
+    await goHome(page, cdp);
+  }
+  const workers = page.workers().length;
+  await context.close();
+  assert.ok(workers <= 1, `workers running: ${workers}`);
+});
+
+await check("scribble sound can be heard", async () => {
+  const { context, page, cdp } = await open({
+    init: () => {
+      window.__peak = 0;
+      const set = AudioParam.prototype.setValueAtTime;
+      const noise = AudioContext.prototype.createBufferSource;
+      let scribbling = false;
+      AudioContext.prototype.createBufferSource = function () {
+        scribbling = window.__drawing === true;
+        return noise.call(this);
+      };
+      AudioParam.prototype.setValueAtTime = function (v, t) {
+        if (scribbling && v < 1) window.__peak = Math.max(window.__peak, v);
+        return set.call(this, v, t);
+      };
+    },
+  });
+  await openDraw(page, cdp);
+  await page.evaluate(() => (window.__drawing = true));
+  await stroke(page, cdp, [0.1, 0.2], [0.9, 0.3]);
+  const peak = await page.evaluate(() => window.__peak);
+  await context.close();
+  assert.ok(peak >= 0.02 && peak <= 0.06, `loudest scribble: ${peak.toFixed(4)}`);
+});
+
+await check("sketch names for screen readers follow the language", async () => {
+  const { context, page, cdp } = await open({ query: "?lang=de" });
+  await tap(cdp, page.getByRole("button", { name: "Ausmalen" }));
+  await page.locator(".sketch-tile").nth(1).waitFor();
+  const names = await page.locator(".sketch-tile[data-sketch]").evaluateAll((e) => e.map((x) => x.getAttribute("aria-label")));
+  const row = await page.locator(".cat-row").getAttribute("aria-label");
+  await context.close();
+  assert.ok(names.every((n) => /^\D+ \d+$/.test(n) && !/[a-z]-[a-z]/.test(n)), `names: ${names.slice(0, 3)}`);
+  assert.equal(row, "Ausmalen");
+});
+
+await check("the category row shows that there is more to scroll to", async () => {
+  for (const width of [360, 390, 412]) {
+    const { context, page, cdp } = await open({ width, height: 780 });
+    await tap(cdp, page.getByRole("button", { name: "Colour in" }));
+    await page.locator(".cat").first().waitFor();
+    await sleep(600);
+    const cut = await page.locator(".cat").evaluateAll((els) =>
+      els.map((e) => e.getBoundingClientRect()).filter((r) => r.left < innerWidth && r.right > innerWidth).map((r) => (innerWidth - r.left) / r.width),
+    );
+    await context.close();
+    assert.ok(cut.length === 1 && cut[0] > 0.25 && cut[0] < 0.8, `${width}px: cut button shows ${cut}`);
+  }
+});
+
+await browser.close();
+await preview.stop();
+console.log(failed ? `${failed} regression checks FAILED` : "all regression checks passed");
+process.exitCode = failed ? 1 : 0;

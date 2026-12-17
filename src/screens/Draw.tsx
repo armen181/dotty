@@ -91,6 +91,9 @@ function DrawScreen({ picture }: { picture: Picture }) {
   useEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
+    // Emptied when this screen was left (see below), so give it its size back.
+    picture.live.width = picture.width;
+    picture.live.height = picture.height;
     for (const [name, canvas] of layerCanvases(picture)) {
       canvas.dataset.layer = name;
       sheet.appendChild(canvas);
@@ -241,7 +244,9 @@ function DrawScreen({ picture }: { picture: Picture }) {
     skipCleanupSave.current = true;
     if (dirty.current || hadContent.current || !isPictureEmpty(picture)) {
       dirty.current = false;
-      await savePicture(picture);
+      const saved = await savePicture(picture);
+      // The picture is safe. The box is just very full, so let the child choose what may go.
+      if (saved.ok && saved.full) return go("gallery");
     }
     go("home");
   };
@@ -318,7 +323,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
       <div className="stage">
         <div
           ref={sheetRef}
-          className={`sheet${shaking ? " shake" : ""}${undoTilt ? " undo-tilt" : ""}`}
+          className={`sheet${picture.label.round ? " round" : ""}${shaking ? " shake" : ""}${undoTilt ? " undo-tilt" : ""}`}
           onPointerDown={onSheetPointerDown}
           onPointerMove={onSheetPointerMove}
         />

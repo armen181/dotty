@@ -74,6 +74,8 @@ function PrintingJob({ request }: { request: PrintRequest }) {
   const [stripUrl, setStripUrl] = useState("");
   const started = useRef(false);
   const saidPrinting = useRef(false);
+  /** Automatic retries after "lid open". Limited, in case a printer reports the lid wrongly. */
+  const lidRetries = useRef(0);
   const mounted = useRef(true);
   const timers = useRef<number[]>([]);
   const intervals = useRef<number[]>([]);
@@ -143,12 +145,15 @@ function PrintingJob({ request }: { request: PrintRequest }) {
           if (mounted.current) setProgress(p);
         },
       });
-      if (!mounted.current) return;
+      // Count and unlock first: the child may have left with the back button while the sticker came out.
       addPrinted(request.copies);
+      endPrinting();
+      request.picture.printed = (request.picture.printed ?? 0) + request.copies;
       void markPicturePrinted(request.picture.id, request.copies);
+      if (!mounted.current) return;
+      lidRetries.current = 0;
       stopWorking();
       setStage("done");
-      endPrinting();
       speak("done", langRef.current);
       playHooray();
       spawnConfetti(window.innerWidth / 2, window.innerHeight / 2);
@@ -158,6 +163,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       }, 1200);
       timers.current.push(t);
     } catch (e) {
+      endPrinting();
       if (!mounted.current) return;
       const prob: PrintProblem = e instanceof PrintFailure ? e.problem : "unknown";
       setProblem(prob);
@@ -165,7 +171,6 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       setFailureCount((c) => c + 1);
       stopWorking();
       setStage("problem");
-      endPrinting();
       speak(PROBLEM_INFO[prob].voice, langRef.current);
       const wait = PROBLEM_INFO[prob].wait;
       if (wait) {
@@ -212,14 +217,17 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       stage === "problem" &&
       problem === "coverOpen" &&
       printerState.status === "ready" &&
-      printerState.problem !== "coverOpen"
+      printerState.problem !== "coverOpen" &&
+      lidRetries.current < 3
     ) {
+      lidRetries.current++;
       void runPrint();
     }
   }, [stage, problem, printerState.status, printerState.problem, runPrint]);
 
   const retry = () => {
     if (tooHotLeft > 0) return;
+    lidRetries.current = 0;
     void runPrint();
   };
 

@@ -47,7 +47,7 @@ export const PARENT_TEXTS = {
   printerOff: { en: "Not connected", hy: "Միացված չէ", ru: "Не подключён", de: "Nicht verbunden" },
   printerUnsupported: {
     en: "Bluetooth printing is not available in this browser",
-    hy: "Bluetooth-ով տպելը այս զննարկիչում հասանելի չէ",
+    hy: "Bluetooth-ով տպելը այս դիտարկիչում հասանելի չէ",
     ru: "Печать по Bluetooth недоступна в этом браузере",
     de: "Bluetooth-Druck ist in diesem Browser nicht verfügbar",
   },
@@ -144,6 +144,12 @@ export const PARENT_TEXTS = {
     hy: "beacio-ն առանձին արտադրանք է՝ իր գաղտնիության քաղաքականությամբ։",
     ru: "beacio — отдельный продукт со своей политикой конфиденциальности.",
     de: "beacio ist ein separates Produkt mit eigener Datenschutzerklärung.",
+  },
+  openInChrome: {
+    en: "To print, open this page in Chrome on an Android phone, a tablet or a computer.",
+    hy: "Տպելու համար բացեք այս էջը Chrome-ում՝ Android հեռախոսով, պլանշետով կամ համակարգչով։",
+    ru: "Чтобы печатать, откройте эту страницу в Chrome на Android-телефоне, планшете или компьютере.",
+    de: "Zum Drucken öffne diese Seite in Chrome auf einem Android-Handy, Tablet oder Computer.",
   },
   openInSafari: {
     en: "Please open this page in Safari.",

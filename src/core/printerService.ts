@@ -112,6 +112,8 @@ export class PrinterService {
   private state: PrinterState;
   private listeners = new Set<(s: PrinterState) => void>();
   private readonly link: PrinterLink | undefined;
+  /** The last attempt to reach the chosen device failed, so it may be the wrong one. */
+  private openFailed = false;
 
   constructor(link: PrinterLink | undefined) {
     this.link = link;
@@ -172,7 +174,17 @@ export class PrinterService {
 
   /** After a page reload: reconnect to the last printer without a chooser, where the browser allows it. */
   async restore(): Promise<boolean> {
+    const { status } = this.state;
+    if (status !== "off" && status !== "asleep") return status === "ready" || status === "printing";
     return (await this.link?.restore?.().catch(() => false)) ? this.reopen() : false;
+  }
+
+  /**
+   * The big green button: wakes the known printer without a list. If that failed last time, or no printer was
+   * chosen yet, it shows the list. Call straight from the tap.
+   */
+  wake(): Promise<boolean> {
+    return this.hasDevice() && !this.openFailed ? this.reopen() : this.connect();
   }
 
   /** Silent reconnect to the printer chosen earlier in this page visit. */
@@ -190,10 +202,12 @@ export class PrinterService {
         }, CONNECT_LIMIT_MS);
       });
       const info = (await Promise.race([opening, limit])) as { deviceName?: string } | undefined;
+      this.openFailed = false;
       this.set({ status: "ready", name: info?.deviceName });
       return true;
     } catch (e) {
       console.warn("printer connect failed", e);
+      this.openFailed = true;
       this.set({ status: "asleep" });
       return false;
     } finally {

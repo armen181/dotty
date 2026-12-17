@@ -58,6 +58,44 @@ describe("PrinterService with a simulated B1", () => {
     await s.disconnect();
   }, 30_000);
 
+  it("does not reconnect a printer that is already connected", async () => {
+    const link = simulatedLink();
+    let opened = 0;
+    const open = link.open;
+    link.open = () => (opened++, open());
+    link.restore = async () => true; // a browser that offers getDevices()
+    const s = new PrinterService(link);
+    await s.connect();
+    expect(await s.restore()).toBe(true);
+    expect(opened).toBe(1);
+    await s.disconnect();
+  }, 30_000);
+
+  it("shows the device list again after the chosen printer could not be reached", async () => {
+    const link = simulatedLink();
+    let lists = 0;
+    const choose = link.choose;
+    link.choose = async (all) => {
+      lists++;
+      await choose(all);
+    };
+    const open = link.open;
+    link.open = async () => {
+      throw new Error("wrong device");
+    };
+    const s = new PrinterService(link);
+    expect(await s.wake()).toBe(false);
+    expect(lists).toBe(1);
+    link.open = open;
+    expect(await s.wake()).toBe(true);
+    expect(lists).toBe(2);
+    await s.disconnect();
+    // A printer that did work is woken silently.
+    expect(await s.wake()).toBe(true);
+    expect(lists).toBe(2);
+    await s.disconnect();
+  }, 30_000);
+
   it("maps an open lid to a child-friendly problem and recovers", async () => {
     const link = simulatedLink();
     const s = new PrinterService(link);

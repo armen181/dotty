@@ -108,12 +108,12 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
                 <span>{ch}</span>
               </button>
             ))
-          : inTab.map((s) => (
+          : inTab.map((s, i) => (
               <button
                 key={s.id}
                 type="button"
                 className="stamp-choice"
-                aria-label={s.id}
+                aria-label={`${tabLabel(tab)} ${i + 1}`}
                 data-sketch={s.id}
                 onClick={() => void chooseSketch(s)}
               >

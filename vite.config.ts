@@ -62,6 +62,8 @@ export default defineConfig({
             handler: "CacheFirst",
             options: {
               cacheName: "dotty-voice",
+              rangeRequests: true,
+              cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 200 },
             },
           },

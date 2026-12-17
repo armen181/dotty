@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Lang } from "../core/phrases.ts";
+import { countToday, localDay, type Daily } from "./daily.ts";
 import { forcedLanguage } from "./device.ts";
 import type { Label, Orientation } from "./label.ts";
 import type { Screen } from "./nav.ts";
@@ -29,25 +30,17 @@ export type PrintRequest = {
 
 const DAY_KEY = "dotty.dailyCount";
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function loadPrintedToday(): number {
+function loadDaily(): Daily | null {
   try {
-    const raw = localStorage.getItem(DAY_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw) as { date?: string; count?: number };
-    if (parsed.date === today() && typeof parsed.count === "number") return parsed.count;
+    return JSON.parse(localStorage.getItem(DAY_KEY) ?? "null") as Daily | null;
   } catch {
-    // ignore
+    return null;
   }
-  return 0;
 }
 
-function savePrintedToday(count: number): void {
+function saveDaily(daily: Daily): void {
   try {
-    localStorage.setItem(DAY_KEY, JSON.stringify({ date: today(), count }));
+    localStorage.setItem(DAY_KEY, JSON.stringify(daily));
   } catch {
     // ignore
   }
@@ -79,7 +72,9 @@ type AppState = {
   setCopiesLimit: (limit: number) => void;
   dailyLimit: number;
   setDailyLimit: (limit: number) => void;
-  printedToday: number;
+  daily: Daily | null;
+  /** Asks the clock each time, so the limit starts again at midnight in an app that stays open. */
+  printedToday: () => number;
   addPrinted: (count: number) => void;
   density: number;
   setDensity: (density: number) => void;
@@ -169,11 +164,12 @@ export const useApp = create<AppState>((set, get) => {
       set({ dailyLimit });
       persist();
     },
-    printedToday: loadPrintedToday(),
+    daily: loadDaily(),
+    printedToday: () => countToday(get().daily),
     addPrinted: (count) => {
-      const next = get().printedToday + count;
-      savePrintedToday(next);
-      set({ printedToday: next });
+      const daily = { date: localDay(), count: get().printedToday() + count };
+      saveDaily(daily);
+      set({ daily });
     },
     density: initial.density,
     setDensity: (density) => {

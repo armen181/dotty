@@ -105,9 +105,9 @@ export const playCrayon = (index: number) =>
 
 /** S4 scribble: band-pass noise, volume follows finger speed (max 0.06). */
 export const playScribble = (speed: number) => {
-  const volume = Math.min(0.06, 0.01 + speed * 0.0006);
-  if (volume <= 0.01) return;
-  run((c) => noise(c, "bandpass", 2500, 2500, 80, volume, 0));
+  // speed is in px per ms: slow 0.3, quick 1.5. noise() multiplies by MASTER, the limit is meant after it.
+  const volume = Math.min(0.06, 0.012 + speed * 0.032);
+  run((c) => noise(c, "bandpass", 2500, 2500, 110, volume / MASTER, 0));
 };
 
 /** S5 splash. */

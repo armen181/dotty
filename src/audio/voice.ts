@@ -6,6 +6,17 @@ const files = new Set(voiceFiles as string[]);
 let currentAudio: HTMLAudioElement | null = null;
 const toolCounts = new Map<string, number>();
 
+// Browsers load their voices in the background after the first question, so ask early.
+if (typeof speechSynthesis !== "undefined") speechSynthesis.getVoices();
+
+let helloSaid = false;
+/** Once per visit, and only after the first completed tap: before that, browsers block speech. */
+export function sayHello(lang: Lang): void {
+  if (helloSaid || navigator.userActivation?.hasBeenActive === false) return;
+  helloSaid = true;
+  speak("hello", lang);
+}
+
 const LANG_TAGS: Record<Lang, string> = { hy: "hy-AM", en: "en-US", ru: "ru-RU", de: "de-DE" };
 
 function stopCurrent(): void {
@@ -35,6 +46,8 @@ export function speak(key: PhraseKey | string, lang: Lang, opts: { recordingOnly
     const audio = new Audio(`/${path}`);
     audio.volume = 0.85;
     currentAudio = audio;
+    // Players ask for parts of a file, which are not stored. This asks for the whole file once, so it works offline.
+    void fetch(`/${path}`).catch(() => {});
     void audio.play().catch(() => {});
     return;
   }

@@ -116,7 +116,7 @@ export function Preview() {
   const onPrint = () => {
     if (locked) return;
     speak("print", lang);
-    if (dailyLimit > 0 && printedToday + count > dailyLimit) {
+    if (dailyLimit > 0 && printedToday() + count > dailyLimit) {
       setPrintRequest({ mode: "limit", picture, label, copies: count, dpmm, headDots });
       go("printing");
       return;

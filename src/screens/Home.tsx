@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { PHRASES } from "../core/phrases.ts";
 import { unlockAudio } from "../audio/sounds.ts";
-import { speak } from "../audio/voice.ts";
-import { requestAppFullscreen } from "../app/device.ts";
+import { sayHello, speak } from "../audio/voice.ts";
 import { go } from "../app/nav.ts";
 import { createPicture } from "../app/picture.ts";
 import { printer, usePrinterState } from "../app/printer.ts";
@@ -19,6 +18,9 @@ const CARDS = [
   { key: "camera", icon: "1F4F7", face: "#FF6B5E", edge: "#C23F34" },
 ] as const;
 
+/** Asked once per visit to the app, not on every return to this screen. */
+let restored = false;
+
 export function Home() {
   const setPicture = useApp((s) => s.setPicture);
   const cameraOn = useApp((s) => s.cameraOn);
@@ -33,8 +35,6 @@ export function Home() {
   const [gateOpen, setGateOpen] = useState(false);
   const [holding, setHolding] = useState(false);
   const [pulse, setPulse] = useState(false);
-  const restored = useRef(false);
-  const helloDone = useRef(false);
   const idleTimer = useRef<number | undefined>(undefined);
   const pulseOff = useRef<number | undefined>(undefined);
   const printerState = usePrinterState();
@@ -83,6 +83,7 @@ export function Home() {
       pulseOff.current = window.setTimeout(() => setPulse(false), 1800);
     }, 8000);
   };
+  useEffect(() => sayHello(lang), [lang]);
   useEffect(() => {
     resetIdle();
     return () => {
@@ -103,17 +104,16 @@ export function Home() {
       className="screen home"
       data-screen="home"
       onPointerDown={() => {
-        requestAppFullscreen();
         unlockAudio();
-        if (!helloDone.current) {
-          helloDone.current = true;
-          speak("hello", lang);
-        }
         resetIdle();
-        if (!restored.current) {
-          restored.current = true;
+        if (!restored) {
+          restored = true;
           void printer.restore();
         }
+      }}
+      onClick={(e) => {
+        // On a card the card's own name is spoken; hello then waits for the next visit to this screen.
+        if (!(e.target as Element).closest("button")) sayHello(lang);
       }}
     >
       <div className="top">

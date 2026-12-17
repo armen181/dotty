@@ -1,4 +1,4 @@
-import { PaintEngine } from "../core/paintEngine.ts";
+import { PaintEngine, type RunFill } from "../core/paintEngine.ts";
 import { fillInWorker } from "../core/fillClient.ts";
 import type { PhotoLook } from "../core/photoLooks.ts";
 import { DEFAULT_LABEL, geometryFor, type Label, type Orientation } from "./label.ts";
@@ -37,6 +37,9 @@ export function currentOrientation(): Orientation {
 
 let nextId = 1;
 
+/** One fill worker for the whole app. One per picture would pile up and never stop. */
+let sharedFill: RunFill | undefined;
+
 export function createPicture(label: Label = DEFAULT_LABEL, orientation: Orientation = currentOrientation()): Picture {
   const geom = geometryFor(label, orientation);
   const { pageW: width, pageH: height } = geom;
@@ -45,7 +48,7 @@ export function createPicture(label: Label = DEFAULT_LABEL, orientation: Orienta
   const live = canvas(width, height);
   const lines = canvas(width, height);
   const engine = new PaintEngine({ paint, lines, live });
-  engine.runFill = fillInWorker();
+  engine.runFill = sharedFill ??= fillInWorker();
   return {
     id: `pic-${Date.now()}-${nextId++}`,
     width,
@@ -64,6 +67,16 @@ export function canvasHasPixels(c: HTMLCanvasElement): boolean {
   const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
   for (let i = 3; i < data.length; i += 4) if (data[i] > 0) return true;
   return false;
+}
+
+/** The drawing as the child sees it: white paper, photo, paint and outlines. */
+export function colourCanvas(picture: Picture, width = picture.width, height = picture.height): HTMLCanvasElement {
+  const c = canvas(width, height);
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, width, height);
+  for (const layer of [picture.photo, picture.paint, picture.lines]) ctx.drawImage(layer, 0, 0, width, height);
+  return c;
 }
 
 /** True when there is no paint, line art or photo on the page yet. */

@@ -54,7 +54,7 @@ export function Sketches() {
     <main className="screen sketches" data-screen="sketches">
       <div className="sketch-top">
         <Btn icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
-        <div className="cat-row" role="tablist" aria-label="Sketch categories">
+        <div className="cat-row" role="tablist" aria-label={PHRASES.colourIn[lang]}>
           {categories.map((c) => {
             const first = sketches?.find((s) => s.category === c);
             return (
@@ -82,12 +82,12 @@ export function Sketches() {
         <button type="button" className="sketch-tile surprise" aria-label={PHRASES.surprise[lang]} onClick={openRandom}>
           <img src="/icons/1F3B2.svg" alt="" draggable={false} />
         </button>
-        {list.map((s) => (
+        {list.map((s, i) => (
           <button
             key={s.id}
             type="button"
             className="sketch-tile"
-            aria-label={s.id}
+            aria-label={`${PHRASES[category][lang]} ${i + 1}`}
             data-sketch={s.id}
             disabled={opening}
             onClick={() => void openSketch(s)}
