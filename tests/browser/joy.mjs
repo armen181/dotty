@@ -148,9 +148,9 @@ try {
     assert.ok((await page.evaluate(() => window.__spoken)).includes("Draw something first!"), "emptyPage spoken");
     await page.waitForTimeout(300);
     const sheet = await boxOf(page.locator(".screen.draw .sheet"));
-    await page.mouse.move(sheet.x + sheet.width * 0.3, sheet.y + sheet.height * 0.3);
+    await page.mouse.move(sheet.x + sheet.width * 0.12, sheet.y + sheet.height * 0.25);
     await page.mouse.down();
-    await page.mouse.move(sheet.x + sheet.width * 0.6, sheet.y + sheet.height * 0.5, { steps: 6 });
+    await page.mouse.move(sheet.x + sheet.width * 0.9, sheet.y + sheet.height * 0.35, { steps: 10 });
     await page.mouse.up();
     await page.locator(".screen.draw .top .btn.go").click();
     await page.locator(".screen.prev .label").waitFor();

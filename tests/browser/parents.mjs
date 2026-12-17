@@ -91,6 +91,7 @@ try {
     assert.equal(await page.locator(".screen.home").count(), 1, "back to home after two tries");
     // Correct answer.
     await openParents(page);
+    await page.waitForTimeout(480);
     await page.screenshot({ path: join(screenshotDir(), "phase8-parents-412x915.png") });
     await page.locator(".parents-scroll").evaluate((el) => (el.scrollTop = el.scrollHeight));
     await page.waitForTimeout(100);
@@ -395,6 +396,7 @@ try {
         });
         assert.ok(fit.inside && fit.noOverflow, `${lang} card title fits at 360`);
       }
+      await page.waitForTimeout(480);
       await page.screenshot({ path: join(screenshotDir(), `phase8-home-${lang}-360.png`) });
       // Draw has no visible words and translated aria labels.
       await page.getByRole("button", { name: expected[lang].draw, exact: true }).click();
