@@ -157,8 +157,8 @@ try {
     await page.mouse.up();
     await page.locator(".screen.draw .top .btn.go").click();
     await page.locator(".screen.prev .label").waitFor();
-    assert.equal(await page.locator(".screen-wipe .wipe-circle").count(), 1, "screen wipe circle animates");
-    const wipeAnim = await page.locator(".wipe-circle").evaluate((el) => getComputedStyle(el).animationName);
+    assert.equal(await page.locator(".screen-wipe .wipe-circle").count(), 4, "screen wipe: hole and three paint rings");
+    const wipeAnim = await page.locator(".wipe-circle").first().evaluate((el) => getComputedStyle(el).animationName);
     assert.ok(wipeAnim.includes("wipe-circle"), `wipe circle animation (${wipeAnim})`);
     await page.waitForTimeout(1050);
     assert.equal(await page.locator(".sparkle").count(), 1, "magic wipe sparkle line visible");
@@ -210,7 +210,7 @@ try {
     const page = await context.newPage();
     await gotoApp(page, preview.url + "?sim=1");
     await page.waitForTimeout(600);
-    assert.equal(await page.locator(".home .dotty-asleep").count(), 1, "home Dotty asleep when disconnected");
+    assert.equal(await page.locator('.printer-btn[data-awake="false"] .snore').count(), 1, "printer button sleeps when disconnected");
     await page.getByRole("button", { name: "Draw", exact: true }).click();
     await page.locator(".screen.draw .sheet").waitFor();
     const sheet = await boxOf(page.locator(".screen.draw .sheet"));
@@ -243,7 +243,7 @@ try {
     await page.locator('.print-actions [data-action="home"]').click();
     await page.locator(".screen.home").waitFor();
     await page.waitForTimeout(200);
-    assert.equal(await page.locator(".home .dotty-happy").count(), 1, "home Dotty awake when connected");
+    assert.equal(await page.locator('.printer-btn[data-awake="true"]').count(), 1, "printer button awake when connected");
     console.log("Dotty moods asleep/awake/proud and confetti ok");
     await context.close();
   }
@@ -254,8 +254,8 @@ try {
     await page.waitForTimeout(100);
     const names = await page.locator(".home .card").first().evaluate((el) => getComputedStyle(el).animationName);
     assert.ok(names.includes("card-rise"), `home card rise (${names})`);
-    const imgAnim = await page.locator(".home .card img").first().evaluate((el) => getComputedStyle(el).animationName);
-    assert.ok(imgAnim.includes("card-tilt"), `home card image tilt (${imgAnim})`);
+    const art = await page.evaluate(() => [".uncover i", ".window", ".snapshot"].map((s) => getComputedStyle(document.querySelector(s)).animationName));
+    assert.deepEqual(art, ["uncover", "run-down", "snapshot"], "every card shows what it does");
     await page.waitForTimeout(8300);
     assert.ok((await page.locator(".home .card").first().getAttribute("class")).includes("pulse"), "idle Draw card pulses after 8 s");
     console.log("home card rise/tilt and 8s idle pulse ok");

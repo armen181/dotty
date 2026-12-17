@@ -1,4 +1,8 @@
+import { INKS } from "../core/inks.ts";
 import { ALPHABETS, type Lang } from "../core/phrases.ts";
+import { go } from "./nav.ts";
+import { createPicture } from "./picture.ts";
+import { useApp } from "./store.ts";
 
 export const CATEGORIES = [
   "animals",
@@ -14,6 +18,20 @@ export const CATEGORIES = [
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];
+
+/** Colour picture and button colour of each category. */
+export const CATEGORY_LOOK: Record<Category, { icon: string; colour: string }> = {
+  animals: { icon: "1F431", colour: "#FFC27A" },
+  sea: { icon: "1F420", colour: "#8ADBFF" },
+  dino: { icon: "1F995", colour: "#C3EE7C" },
+  vehicles: { icon: "1F697", colour: "#FFE06B" },
+  space: { icon: "1F680", colour: "#B3A6FF" },
+  food: { icon: "1F9C1", colour: "#FFB3D6" },
+  nature: { icon: "1F33B", colour: "#A5E8FF" },
+  fairy: { icon: "1F3F0", colour: "#E3B8FF" },
+  party: { icon: "1F388", colour: "#FFF08A" },
+  myWorld: { icon: "1F3E0", colour: "#9FF0C8" },
+};
 
 export type Sketch = { id: string; category: Category; file: string };
 
@@ -37,6 +55,8 @@ export function orderedCategories(month = new Date().getMonth()): Category[] {
   return list;
 }
 
+export const sketchUrl = (file: string): string => `/sketches/${file}`;
+
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
 
 export function loadSketchImage(file: string): Promise<HTMLImageElement> {
@@ -46,7 +66,7 @@ export function loadSketchImage(file: string): Promise<HTMLImageElement> {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = `/sketches/${file}`;
+      img.src = sketchUrl(file);
     });
     imageCache.set(file, p);
   }
@@ -98,4 +118,15 @@ export async function placeSketch(
   const side = short - 40;
   const ctx = lines.getContext("2d")!;
   ctx.drawImage(img, (lines.width - side) / 2, (lines.height - side) / 2, side, side);
+}
+
+/** Opens a new page with this sketch, ready for tapping colours into it. */
+export async function openSketch(sketch: Sketch): Promise<void> {
+  const picture = createPicture(useApp.getState().label);
+  await placeSketch(picture.lines, sketch);
+  picture.sketch = sketch.id;
+  picture.engine.ink = INKS[2];
+  picture.engine.tool = "fill";
+  useApp.getState().setPicture(picture);
+  go("draw");
 }

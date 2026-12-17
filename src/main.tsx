@@ -6,6 +6,7 @@ import "@fontsource-variable/noto-sans-armenian";
 import "./styles/tokens.css";
 import "./styles/layout.css";
 import "./styles/motion.css";
+import "./styles/world.css";
 import { App } from "./app/App.tsx";
 import { installBackHandler } from "./app/nav.ts";
 import { requestAppFullscreen } from "./app/device.ts";

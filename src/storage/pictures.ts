@@ -22,6 +22,8 @@ export type SavedPicture = {
   photo?: SavedPhoto;
   thumb: Blob;
   printed: number;
+  /** Id of the ready-made sketch, so the sketch screen can show the child's own version. */
+  sketch?: string;
 };
 
 export type SaveResult =
@@ -110,6 +112,7 @@ async function buildRecord(picture: Picture, existing?: SavedPicture): Promise<S
     printed: picture.printed ?? existing?.printed ?? 0,
   };
   if (photo) record.photo = photo;
+  if (picture.sketch) record.sketch = picture.sketch;
   return record;
 }
 
@@ -168,6 +171,25 @@ export async function listPictures(): Promise<SavedPicture[]> {
   }
 }
 
+/** The newest pictures without loading the whole gallery. The index keeps the newest first. */
+export async function latestPictures(count: number): Promise<SavedPicture[]> {
+  try {
+    await saveQueue; // the picture the child just left may still be on its way to the disk
+    const ids = (await readIndex()).slice(0, count);
+    const records = await Promise.all(ids.map((id) => get<SavedPicture>(`picture:${id}`, store)));
+    return records.filter((r): r is SavedPicture => !!r);
+  } catch {
+    return [];
+  }
+}
+
+/** The child's newest own version of each ready-made sketch, as small pictures. */
+export async function colouredSketches(): Promise<Map<string, Blob>> {
+  const out = new Map<string, Blob>();
+  for (const r of await listPictures()) if (r.sketch && !out.has(r.sketch)) out.set(r.sketch, r.thumb);
+  return out;
+}
+
 export async function deletePicture(id: string): Promise<void> {
   try {
     const index = await readIndex();
@@ -214,6 +236,7 @@ export async function loadPicture(record: SavedPicture): Promise<Picture> {
   picture.createdAt = record.createdAt;
   picture.updatedAt = record.updatedAt;
   picture.printed = record.printed;
+  picture.sketch = record.sketch;
 
   const paint = await blobToCanvas(record.paint, picture.width, picture.height);
   picture.paint.getContext("2d")!.drawImage(paint, 0, 0);

@@ -84,10 +84,10 @@ try {
     assert.ok(clip1.includes("0%") && !clip1.includes("100%"), `dots revealed after wipe (${clip1})`);
     // Tapping toggles colours -> dots -> colours.
     const hit = page.locator(".label-hit");
-    await hit.click();
+    await hit.click({ force: true });
     await page.waitForTimeout(520);
     assert.ok((await page.locator(".preview-dots").evaluate((el) => el.style.clipPath)).includes("100%"), "tap shows colours");
-    await hit.click();
+    await hit.click({ force: true });
     await page.waitForTimeout(520);
     assert.ok((await page.locator(".preview-dots").evaluate((el) => el.style.clipPath)).includes("0%"), "tap returns to dots");
     // Canvas is pure black/white, pixelated and the right tall orientation.

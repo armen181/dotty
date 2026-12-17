@@ -84,6 +84,9 @@ export function App() {
             </mask>
           </defs>
           <rect width="100%" height="100%" fill={WORLDS[wipe.from]} mask="url(#wipe-hole)" />
+          {["#FFFFFF", "#FF6FB5", "#FFD21F"].map((colour, i) => (
+            <circle key={colour} cx={wipe.x} cy={wipe.y} r="0" fill="none" stroke={colour} strokeWidth="26" className={`wipe-circle ring ring-${i}`} />
+          ))}
         </svg>
       )}
     </>

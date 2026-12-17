@@ -18,6 +18,8 @@ export type Picture = {
   photoLook?: PhotoLook;
   /** Cropped grey/colour photo kept with the drawing so looks can be recalculated at another printer resolution. */
   photoSource?: HTMLCanvasElement;
+  /** The ready-made sketch on this page, if there is one. */
+  sketch?: string;
   createdAt?: number;
   updatedAt?: number;
   printed?: number;

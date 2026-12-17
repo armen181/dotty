@@ -1,0 +1,400 @@
+/* "Sticker world": the look of the app since the redesign of 17 December 2026. Loaded last, after layout.css and motion.css.
+   Everything a child can touch is a chunky sticker: white edge, coloured lower edge, soft ground shadow. */
+
+.screen{isolation:isolate}
+
+/* ---------- toy buttons ---------- */
+.btn{position:relative;transition:transform 160ms var(--spring),box-shadow 160ms var(--spring)}
+.btn:active:not(:disabled){transform:translateY(5px) scale(1.06,.9);box-shadow:0 1px 0 var(--d,#c9c2dd);transition-duration:50ms}
+/* a shine in the corner, like plastic toys */
+.btn.go:before,.card:before,.big:before{content:"";position:absolute;left:16px;top:9px;width:34px;height:9px;border-radius:99px;background:#fff;opacity:.6;rotate:-9deg;pointer-events:none}
+.btn.go:before{left:9px;top:6px;width:20px;height:6px}
+.calls{animation:calls 1.2s var(--spring) infinite}
+@keyframes calls{0%,60%,100%{transform:rotate(0)}15%{transform:rotate(-14deg) scale(1.12)}30%{transform:rotate(12deg) scale(1.12)}45%{transform:rotate(-7deg)}}
+
+/* ---------- lettering ---------- */
+.word{display:flex;flex-wrap:wrap;justify-content:center;column-gap:.28em;font-weight:900;line-height:1.08;color:#fff}
+.word-part{display:inline-flex}
+.word i{font-style:normal;display:inline-block;-webkit-text-stroke:.26em var(--ink);paint-order:stroke fill;transform:rotate(-4deg);animation:letter-hop 5s calc(var(--i)*70ms + 1.2s) infinite}
+.word i:nth-child(even){transform:rotate(4deg) translateY(.05em);--r:4deg}
+@keyframes letter-hop{0%,9%,100%{translate:0 0}4%{translate:0 -.22em}}
+
+/* ---------- Dotty ---------- */
+.dotty{overflow:visible}
+.gaze{transform:translate(var(--gx,0),var(--gy,0));transition:transform 90ms linear}
+.arm{transform-box:view-box}
+.arm-l{transform-origin:27px 118px}.arm-r{transform-origin:173px 118px}
+.arms-down .arm-l{transform:rotate(-8deg)}.arms-down .arm-r{transform:rotate(8deg)}
+.arms-wave .arm-r{animation:wave 4.2s ease-in-out infinite}
+.arms-up .arm-l{transform:rotate(112deg)}.arms-up .arm-r{transform:rotate(-112deg)}
+.arm-l,.arm-r{transition:transform 200ms var(--spring)}
+@keyframes wave{0%,52%,100%{transform:rotate(0)}60%,72%,84%{transform:rotate(-128deg)}66%,78%{transform:rotate(-98deg)}}
+.antenna{transform-box:view-box;transform-origin:100px 34px;animation:antenna 2.6s ease-in-out infinite}
+@keyframes antenna{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+
+/* ---------- home: sky ---------- */
+.home{--sky:#6FCBFF;--halo:#8FD8FF;--halo-2:#B2E6FF;--cloud-shade:#DDF1FF;--hill-1:#8FE06A;--hill-2:#A9EC79;--hill-3:#C4F58F;background:var(--sky);grid-template-rows:auto minmax(0,38fr) minmax(0,62fr);gap:10px;overflow:hidden}
+.home.season-winter{--hill-1:#B7DDF7;--hill-2:#D3ECFC;--hill-3:#EDF8FF}
+.home.season-autumn{--hill-1:#F2B04B;--hill-2:#FFC966;--hill-3:#FFDD8A}
+.home.part-evening{--sky:#FF9A8B;--halo:#FFB08F;--halo-2:#FFC998;--cloud-shade:#FFDCE4}
+.home.part-night{--sky:#2E2A78;--halo:#3A3590;--halo-2:#4841A6;--cloud-shade:#C9C6F2;--hill-1:#3F6FA8;--hill-2:#5088C0;--hill-3:#6AA3D8}
+.home.part-night .cloud{opacity:.5}
+.sky{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.halo{position:absolute;left:calc(17% - 62vmax);top:calc(15% - 62vmax);width:124vmax;height:124vmax;border-radius:50%;background:var(--halo)}
+.halo.h2{left:calc(17% - 30vmax);top:calc(15% - 30vmax);width:60vmax;height:60vmax;background:var(--halo-2);animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.sun,.rays{position:absolute;--sun:clamp(74px,21vmin,150px);left:calc(17% - var(--sun)/2);top:calc(15% - var(--sun)/2);width:var(--sun);height:var(--sun)}
+.sun{animation:rock 4s ease-in-out infinite}
+.rays{left:calc(17% - var(--sun));top:calc(15% - var(--sun));width:calc(var(--sun)*2);height:calc(var(--sun)*2);opacity:.75;animation:turn 40s linear infinite}
+@keyframes rock{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes turn{to{transform:rotate(1turn)}}
+.rainbow{position:absolute;left:50%;bottom:54%;width:min(112vw,900px);transform:translateX(-42%);overflow:visible;opacity:.85}
+.rainbow circle{stroke-dasharray:.5 1;stroke-dashoffset:.5;transform-origin:200px 210px;transform:rotate(180deg);animation:paint-in 1.1s calc(var(--i)*110ms + 250ms) ease-out forwards}
+@keyframes paint-in{to{stroke-dashoffset:0}}
+.cloud{position:absolute;width:clamp(96px,30vmin,220px);animation:drift 46s linear infinite;will-change:transform}
+.cloud.c1{top:17%;animation-duration:58s;animation-delay:-21s}.cloud.c2{top:7%;scale:.66;animation-delay:-38s}.cloud.c3{top:26%;scale:.8;animation-duration:71s;animation-delay:-8s}
+@keyframes drift{from{transform:translateX(-240px)}to{transform:translateX(calc(100vw + 40px))}}
+.twinkle{position:absolute;width:var(--s);height:var(--s);background:#FFF3B0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:twinkle 2.4s calc(var(--i)*-310ms) ease-in-out infinite}
+@keyframes twinkle{0%,100%{transform:scale(1)}50%{transform:scale(.35);opacity:.5}}
+.shooting{position:absolute;left:70%;top:6%;width:90px;height:4px;border-radius:9px;background:#FFF3B0;opacity:0;rotate:-28deg;animation:shoot 9s 2s linear infinite}
+@keyframes shoot{0%{transform:translateX(120px);opacity:0}2%{opacity:1}8%{transform:translateX(-320px);opacity:0}100%{opacity:0}}
+.falling{position:absolute;top:-24px;width:var(--s);height:var(--s);animation:fall var(--t) calc(var(--i)*-970ms) linear infinite}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(26px,38dvh) rotate(140deg)}100%{transform:translate(-8px,76dvh) rotate(300deg)}}
+
+/* ---------- home: hills, Dotty and the residents ---------- */
+.meadow{position:relative;min-height:0;container-type:size;pointer-events:none}
+.meadow>button{pointer-events:auto;border:0;background:none;padding:0;position:absolute;font:inherit}
+.ground{position:absolute;left:calc(-1*var(--pad) - var(--safe-l));right:calc(-1*var(--pad) - var(--safe-r));top:30%;bottom:0;z-index:-1}
+.hills{position:absolute;left:0;width:100%;display:block}
+.hills.back{top:0;height:100%}.hills.mid{top:34%;height:70%}
+.grass{position:absolute;left:-10%;right:-10%;top:78%;height:120dvh;border-radius:50% 50% 0 0/46px 46px 0 0;background:var(--hill-3)}
+.plant{position:absolute;width:clamp(44px,34cqh,130px);transform-origin:50% 92%;animation:sway 3.4s ease-in-out infinite}
+.plant.p1{left:1%;top:6%;scale:.9}.plant.p2{right:3%;top:-12%;scale:.8;animation-delay:-1.2s}
+.plant.p3{left:27%;top:30%;scale:.55;animation-delay:-.7s}.plant.p4{right:25%;top:26%;scale:.6;animation-delay:-2.1s}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.hero{left:50%;bottom:-3%;width:min(72cqh,46cqw);aspect-ratio:200/220;margin-left:calc(min(72cqh,46cqw)/-2);transform-origin:50% 96%;animation:hero-in 700ms var(--spring) both}
+.hero .dotty{display:block;width:100%;height:100%;transform-origin:50% 94%;animation:hero-idle 2.4s ease-in-out infinite}
+@keyframes hero-in{from{transform:translateY(70%) scale(.5)}to{transform:none}}
+@keyframes hero-idle{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+.trick-jump .dotty{animation:trick-jump 900ms ease-in-out}
+.trick-giggle .dotty{animation:trick-giggle 250ms ease-in-out 4}
+.trick-spin .dotty{animation:trick-spin 900ms var(--soft)}
+.trick-gift .dotty{animation:trick-giggle 400ms ease-in-out 2}
+.trick-gift #paper{animation:gift-out 1.6s var(--spring)}
+@keyframes trick-jump{0%,100%{transform:none}12%{transform:scale(1.18,.78)}45%{transform:translateY(-38%) scale(.92,1.1)}80%{transform:scale(1.12,.86)}}
+@keyframes trick-giggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes trick-spin{0%{transform:none}15%{transform:scale(1.14,.82)}55%{transform:translateY(-30%) rotate(360deg)}85%{transform:rotate(360deg) scale(1.1,.88)}100%{transform:rotate(360deg)}}
+@keyframes gift-out{0%{transform:translateY(-40px);opacity:0}30%{opacity:1}60%,100%{transform:none}}
+.resident{--w:min(40cqh,21cqw);width:var(--w);height:var(--w);animation:pop-in 520ms var(--spring) both}
+.resident>span{display:block;width:100%;height:100%;transform-origin:50% 96%;animation:bob 2.8s ease-in-out infinite}
+.resident img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 0 rgba(43,36,64,.2))}
+.resident:not(.mine) img{filter:drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 4px 0 rgba(43,36,64,.2))}
+.resident.mine{--w:min(54cqh,27cqw)}
+.resident.r1{left:1%;bottom:-2%;animation-delay:250ms}.resident.r2{right:1%;bottom:16%;animation-delay:350ms}
+.resident.r3{left:19%;bottom:37%;scale:.78;animation-delay:450ms}.resident.r4{right:20%;bottom:42%;scale:.74;animation-delay:550ms}
+.resident.r5{display:none}
+.resident.r2>span{animation-delay:-.9s}.resident.r3>span{animation-delay:-1.7s}.resident.r4>span{animation-delay:-2.3s}
+.resident.hop>span{animation:resident-hop 720ms ease-in-out}
+@keyframes pop-in{from{transform:translateY(60%) scale(0)}to{transform:none}}
+@keyframes bob{0%,100%{transform:rotate(-3deg) scale(1,1)}50%{transform:rotate(3deg) scale(1.04,.96)}}
+@keyframes resident-hop{0%,100%{transform:none}15%{transform:scale(1.2,.75)}45%{transform:translateY(-62%) rotate(-14deg) scale(.94,1.08)}78%{transform:scale(1.15,.82)}}
+.present{right:1%;bottom:-5%;width:max(56px,min(38cqh,20cqw));aspect-ratio:1;z-index:2;animation:pop-in 520ms 700ms var(--spring) both}
+.present img{display:block;width:100%;height:100%;transform-origin:50% 90%;filter:drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 4px 0 rgba(43,36,64,.2));animation:present-wants 2.6s ease-in-out infinite}
+@keyframes present-wants{0%,55%,100%{transform:none}62%{transform:scale(1.14,.82)}72%{transform:translateY(-26%) rotate(-9deg)}80%{transform:translateY(-26%) rotate(9deg)}90%{transform:scale(1.12,.86)}}
+.present.opening img{animation:present-opens 650ms ease-in forwards}
+@keyframes present-opens{0%{transform:none}20%,60%{transform:rotate(-12deg) scale(1.1)}40%,80%{transform:rotate(12deg) scale(1.2)}100%{transform:scale(2.2);opacity:0}}
+.surprise-show{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(43,36,64,.45);animation:soft-in 160ms both;overflow:hidden}
+.surprise-show img{position:relative;width:min(66vmin,420px);background:#fff;border-radius:34px;padding:18px;box-shadow:0 0 0 8px #FFD21F,0 14px 0 8px rgba(43,36,64,.3);animation:surprise-in 900ms var(--spring) both}
+@keyframes surprise-in{from{transform:scale(0) rotate(-200deg)}to{transform:rotate(-3deg)}}
+.burst{position:absolute;left:50%;top:50%;width:130vmax;height:130vmax;margin:-65vmax 0 0 -65vmax;border-radius:50%;background:repeating-conic-gradient(rgba(255,243,176,.5) 0 9deg,transparent 9deg 18deg);animation:turn 16s linear infinite}
+
+/* ---------- home: printer button ---------- */
+.printer-btn .lamp{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;border:4px solid #fff;background:#B9B4C7}
+.printer-btn[data-awake=true] .lamp{background:#2FD07A;animation:lamp 1.6s ease-in-out infinite}
+@keyframes lamp{50%{box-shadow:0 0 0 7px rgba(47,208,122,.35)}}
+.btn .snore{position:absolute;width:26px;height:26px;right:-9px;top:-11px;animation:snore 2.6s ease-in-out infinite}
+.printer-btn[data-awake=false] .lamp{display:none}
+@keyframes snore{0%,100%{transform:translateY(3px) scale(.85)}50%{transform:translateY(-4px) scale(1.1)}}
+
+/* ---------- home: the three big cards ---------- */
+.home .cards{gap:14px;padding-bottom:10px}
+.home .card{position:relative;container-type:size;padding:0;border:6px solid #fff;border-radius:38px;background-color:var(--c);background-image:radial-gradient(circle at 12% 118%,rgba(255,255,255,.22) 0 34%,transparent 34.4%),radial-gradient(circle at 96% -14%,rgba(255,255,255,.2) 0 30%,transparent 30.4%);box-shadow:0 10px 0 var(--d),0 18px 0 rgba(43,36,64,.16);overflow:visible;text-shadow:none}
+.home .card:active{animation:none;transform:translateY(8px) scale(1.02,.95);box-shadow:0 2px 0 var(--d),0 8px 0 rgba(43,36,64,.16)}
+.card-in{position:relative;display:flex;align-items:center;justify-content:center;gap:4cqw;width:100cqw;height:100cqh;padding:0 4cqw}
+.card .word{flex:1 1 0;min-width:0;max-width:none;font-size:min(max(50px,9.500vmin),50cqw/(var(--n)*.74),44cqh);overflow-wrap:normal}
+.card-colourIn .card-in{flex-direction:row-reverse}
+.art{flex:none;height:min(92cqh,34cqw);width:auto;aspect-ratio:160/120;overflow:visible}
+.home .card .art img{height:auto;animation:none}
+@media (orientation:landscape){
+  .home{grid-template-rows:auto minmax(0,44fr) minmax(0,56fr)}
+  .card-in,.card-colourIn .card-in{flex-direction:column;gap:2cqh;padding:3cqh 3cqw}
+  .card .word{flex:none;font-size:min(max(48px,9vmin),86cqw/(var(--n)*.74),24cqh)}
+  .art{height:min(60cqh,62cqw)}
+  .hero{--h:min(96cqh,24cqw);width:var(--h);margin-left:calc(var(--h)/-2)}
+  .resident{--w:min(52cqh,12cqw)}.resident.mine{--w:min(66cqh,15cqw)}
+  .resident.r1{left:9%}.resident.r2{right:13%;bottom:8%}.resident.r3{left:24%;bottom:26%}.resident.r4{right:27%;bottom:28%}
+  .resident.r5{display:block;left:0;bottom:34%;scale:.7}
+  .present{width:max(56px,min(50cqh,10cqw))}
+}
+@media (orientation:landscape) and (max-height:499px){
+  .rainbow{bottom:34%;width:62vw;transform:translateX(-20%)}
+  .plant.p1{left:20%}.plant.p2{right:24%}
+  .home .top{position:absolute;left:calc(var(--pad) + var(--safe-l));right:calc(var(--pad) + var(--safe-r));top:calc(8px + var(--safe-t));z-index:3}
+  .home{grid-template-rows:minmax(0,48fr) minmax(0,52fr)}
+  .resident.r5{display:none}.resident.r2{right:21%}.resident.r4{right:34%;bottom:44%;scale:.6}.present{right:14%}
+}
+
+/* card art in motion: one loop of four seconds each */
+.art{position:relative;display:block}
+.art .layer,.art .tilt{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.art .tilt{display:block;transform:rotate(-5deg)}
+/* a white sheet slides off the scribble */
+.uncover{position:absolute;left:15.500%;top:30%;width:69.500%;height:53%;overflow:hidden}
+.uncover i{position:absolute;inset:0;background:#fff;animation:uncover 4s linear infinite}
+@keyframes uncover{0%{transform:none}50%,88%{transform:translateX(101%)}89%,100%{transform:none}}
+/* box with the size of the paper: 1 % = 1.6 x 1.2 drawing units; the crayon's tip sits at 50 % / 92.5 % of its own box */
+.scribbler{position:absolute;left:0;top:0;width:37.500%;overflow:visible;animation:scribbler 4s linear infinite}
+@keyframes scribbler{0%{transform:translate(10%,10%)}10%{transform:translate(38.300%,-40%)}20%{transform:translate(66.700%,10%)}30%{transform:translate(95%,-40%)}40%{transform:translate(123.300%,10%)}50%{transform:translate(151.700%,-35%)}60%,86%{transform:translate(183%,-50%) rotate(10deg)}100%{transform:translate(10%,10%)}}
+.art-colour .disc{position:absolute;inset:2% 13%;border-radius:50%;background:#fff;box-shadow:0 5px 0 rgba(43,36,64,.2)}
+.art-colour .plain,.window{position:absolute;left:18%;top:6%;width:64%;aspect-ratio:1}
+.window{overflow:hidden;animation:run-down 4s ease-in-out infinite}
+.home .card .art .window img{display:block;width:100%;animation:run-up 4s ease-in-out infinite}
+@keyframes run-down{0%,14%{transform:translateY(-100%)}52%,92%{transform:none;opacity:1}99%{transform:none;opacity:0}100%{transform:translateY(-100%);opacity:0}}
+@keyframes run-up{0%,14%{transform:translateY(100%)}52%,99%{transform:none}100%{transform:translateY(100%)}}
+.home .card .art-colour .bucket{position:absolute;left:70%;top:-14%;width:44%;transform-origin:30% 60%;animation:tip 4s ease-in-out infinite}
+@keyframes tip{0%,100%{transform:none}14%,46%{transform:rotate(-52deg) translate(4%,-6%)}60%{transform:none}}
+.art-colour .drop{position:absolute;left:68%;top:18%;width:10%;aspect-ratio:1;border-radius:50%;background:var(--c);border:2px solid #fff;animation:drip 4s calc(var(--i)*130ms) ease-in infinite both}
+@keyframes drip{0%,11%{transform:scale(0)}14%{transform:scale(1)}26%,100%{transform:translate(calc(-260% - var(--i)*60%),calc(120% + var(--i)*130%)) scale(0)}}
+.snapshot{animation:snapshot 4s var(--soft) infinite}
+@keyframes snapshot{0%,16%{transform:translateY(-28%)}42%,84%{transform:translateY(21%) rotate(4deg);opacity:1}96%,100%{transform:translateY(48%) rotate(8deg);opacity:0}}
+.camera-body{transform-origin:50% 74%;animation:camera-click 4s infinite}
+@keyframes camera-click{0%,8%,20%,100%{transform:none}12%{transform:scale(1.07,.9)}16%{transform:scale(.97,1.05)}}
+.flash{position:absolute;left:0;top:-10%;width:52%;overflow:visible;animation:flash-pop 4s infinite}
+@keyframes flash-pop{0%,9%,30%,100%{transform:scale(0) rotate(-40deg)}13%{transform:scale(1.25)}24%{transform:scale(1)}}
+
+/* ---------- draw ---------- */
+.draw{background:repeating-conic-gradient(from 0deg at 50% 44%,#FFD65C 0 7.5deg,#FFCB3D 7.5deg 15deg)}
+.draw>*{z-index:1}
+.sheet{box-shadow:0 0 0 6px #fff,0 11px 0 6px rgba(43,36,64,.2)}
+.toybox{background:#7C5CFF;z-index:0;pointer-events:none;border-top:6px solid #9D84FF;border-radius:30px 30px 0 0}
+.toybox.b{display:none}
+.toybox.a{grid-row:3/-1;grid-column:1/-1;margin:-3px calc(-1*var(--pad) - var(--safe-r)) calc(-8px - var(--safe-b)) calc(-1*var(--pad) - var(--safe-l))}
+@media (orientation:landscape){
+  .toybox.a,.toybox.b{display:block;border-top:0;margin:0}
+  .toybox.a{grid-area:crayons;border-left:6px solid #9D84FF;border-radius:30px 0 0 30px;margin:-6px calc(-1*var(--pad) - var(--safe-r)) calc(-40px) -5px}
+  .toybox.b{grid-area:tools;border-right:6px solid #9D84FF;border-radius:0 30px 30px 0;margin:-4px -6px -40px calc(-1*var(--pad) - var(--safe-l))}
+}
+.draw.big-paper>.toybox,.draw.big-paper>.companion{display:none} /* looking over the big paper is fine, standing on it is not */
+
+.crayon{overflow:visible;transition:filter 160ms}
+.crayon i,.crayon i:before,.crayon.on i:after{all:unset}
+.crayon i{position:absolute;inset:0;display:block;overflow:hidden;clip-path:inset(-40px 0 0 0);transform:translateY(5px);transition:transform 220ms var(--spring)}
+.crayon i svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.crayon .wax{fill:var(--c);stroke:var(--ink);stroke-width:3.500;stroke-linejoin:round}
+.crayon .shine{stroke:#fff;stroke-width:4;stroke-linecap:round;opacity:.45}
+.crayon .band{stroke:rgba(43,36,64,.28);stroke-width:4}
+.crayon .face{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.crayon .face circle{fill:var(--ink);stroke:none}
+.crayon[style*="--i: 1;"] .face,.crayon[style*="--i:1;"] .face{stroke:#fff}
+.crayon[style*="--i: 1;"] .face circle,.crayon[style*="--i:1;"] .face circle{fill:#fff}
+.crayon.on{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 5px #fff);z-index:2}
+.crayon.on i{bottom:0;transform:translateY(-10px);animation:crayon-jump 420ms var(--spring),crayon-dance 1.8s 420ms ease-in-out infinite;transform-origin:50% 100%}
+.crayon:active i{transform:translateY(9px) scaleY(.9)}
+@keyframes crayon-jump{0%{transform:translateY(5px)}45%{transform:translateY(-24px) scaleY(1.08)}100%{transform:translateY(-10px)}}
+@keyframes crayon-dance{0%,100%{transform:translateY(-10px) rotate(-3deg)}50%{transform:translateY(-12px) rotate(3deg)}}
+
+.t-brush{--c:#FF9FCB;--d:#D9609A}.t-fill{--c:#8ADBFF;--d:#3F9FD3}.t-stamp{--c:#FFE06B;--d:#D9A400}.t-eraser{--c:#8FEBC0;--d:#34A877}.t-big{--c:#fff;--d:#C9C2DD}
+.tools .btn.on{background:#fff;border-color:var(--ink);animation:tool-pick 420ms var(--spring)}
+.tools .btn.on img{animation:tool-alive 1.8s ease-in-out infinite}
+@keyframes tool-pick{0%{transform:translateY(0) scale(1.1,.8)}45%{transform:translateY(-12px) rotate(9deg)}100%{transform:translateY(-4px)}}
+@keyframes tool-alive{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.btn.go.calls{animation:calls 1.6s var(--spring) infinite}
+
+/* .peek has exactly the size of the paper and lies behind it, so Dotty always looks over its top edge */
+.stage>.peek,.stage>.sheet{grid-area:1/1}
+.peek{position:relative;aspect-ratio:var(--ratio);width:min(100cqw,calc(100cqh*var(--ratio)));pointer-events:none}
+.sheet{z-index:1}
+.companion{position:absolute;left:50%;bottom:calc(100% - 36px);width:92px;margin-left:-46px;border:0;background:none;padding:0;pointer-events:auto}
+.companion .dotty{display:block;width:100%;height:auto;transform-origin:50% 60%;transition:transform 200ms var(--spring)}
+.companion .arms-down .arm-l{transform:rotate(128deg)}.companion .arms-down .arm-r{transform:rotate(-128deg)}
+.companion.is-stroke .dotty{animation:peek-hop 420ms ease-in-out}
+.companion.is-fill .dotty,.companion.is-stamp .dotty,.companion.is-poke .dotty{animation:peek-jump 700ms ease-in-out}
+.companion.is-blocked .dotty{animation:peek-no 480ms ease-in-out}
+@keyframes peek-hop{40%{transform:translateY(-7px) scale(.97,1.05)}}
+@keyframes peek-jump{0%,100%{transform:none}25%{transform:translateY(-12px) rotate(-8deg)}50%{transform:translateY(-3px)}75%{transform:translateY(-12px) rotate(8deg)}}
+@keyframes peek-no{20%,60%{transform:rotate(-9deg)}40%,80%{transform:rotate(9deg)}}
+@media (max-width:379px) and (orientation:portrait){.companion{width:80px;margin-left:-40px}}
+@media (orientation:portrait) and (min-width:600px),(orientation:landscape) and (min-height:500px){.companion{width:138px;margin-left:-69px;bottom:calc(100% - 52px)}}
+@media (orientation:landscape) and (max-height:499px){.companion{left:calc(73px + var(--safe-l));bottom:calc(6px + var(--safe-b));width:56px;margin:0}.companion .arms-down .arm-l{transform:rotate(-8deg)}.companion .arms-down .arm-r{transform:rotate(8deg)}}
+
+/* one sliding row of crayons on low phones: the row clips its top, so the dozing ones sink and the chosen one stands */
+@media (orientation:portrait) and (max-width:599px) and (max-height:719px){
+  .crayon i{transform:translateY(13px)}
+  .crayon.on i{transform:translateY(0);animation:none}
+  .crayon.on svg{animation:crayon-low 1.8s ease-in-out infinite;transform-origin:50% 100%}
+}
+@keyframes crayon-low{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+
+.sheet .stamp-drop{animation:stamp-drop 420ms both;pointer-events:none}
+@keyframes stamp-drop{0%{transform:scale(2.1) rotate(-14deg);opacity:.3}45%{transform:scale(.84) rotate(0);opacity:1}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.sheet .fill-veil{pointer-events:none}
+.tray{border-color:#fff;background:#7C5CFF;box-shadow:0 8px 0 #5A3FD0,0 16px 0 rgba(43,36,64,.2)}
+.tray .size-choice{box-shadow:0 5px 0 #C9C2DD}
+
+/* ---------- change of screen ---------- */
+.screen-wipe .ring-0{animation-delay:-20ms}.screen-wipe .ring-1{animation-delay:-45ms}.screen-wipe .ring-2{animation-delay:-70ms}
+
+/* ---------- sketches ---------- */
+.sketches{background:radial-gradient(ellipse 46vmin 20vmin at 0 100%,#17B079 98%,transparent),radial-gradient(ellipse 40vmin 26vmin at 100% 96%,#17B079 98%,transparent),radial-gradient(circle 34vmin at 100% 22%,#35D79B 98%,transparent),radial-gradient(circle 42vmin at -6% 46%,#35D79B 98%,transparent),#22C98B}
+.sketch-top{height:78px;margin-top:-6px;padding-top:6px}
+.cat-row{height:84px;padding-top:6px}
+.cat{position:relative;background:var(--c);box-shadow:0 6px 0 rgba(43,36,64,.28);transition:transform 220ms var(--spring)}
+.cat img{width:88%;height:88%}
+.cat.on{background:#fff;border-color:var(--ink);transform:translateY(-4px)}
+.cat.on img{animation:tool-alive 1.6s ease-in-out infinite}
+.cat:active{transform:translateY(4px) scale(1.05,.9)}
+.cat-done{position:absolute;left:10px;right:10px;bottom:3px;height:8px;border-radius:9px;background:#fff;border:2px solid var(--ink);overflow:hidden}
+.cat-done i{display:block;height:100%;background:#FF6FB5}
+.sketch-grid{padding:8px 4px 18px}
+.sketch-tile{position:relative;border:5px solid #fff;border-radius:28px;box-shadow:0 7px 0 rgba(43,36,64,.2);background:hsl(calc(var(--i,0)*47 + 190) 100% 93%);transform:rotate(-1.2deg);animation:tile-in 420ms calc(min(var(--i,0),11)*35ms) var(--spring) backwards;transition:transform 180ms var(--spring)}
+.sketch-tile:nth-child(even){transform:rotate(1.2deg)}
+.sketch-tile:active{transform:translateY(5px) scale(1.04,.93)}
+.sketch-tile img{width:86%;height:86%;animation:none}
+@keyframes tile-in{from{transform:scale(.3) rotate(-20deg);opacity:0}}
+.sketch-tile.surprise{background:conic-gradient(#FF8A8A,#FFC27A,#FFF08A,#A9F0B5,#8ADBFF,#C9B8FF,#FF8A8A)}
+.sketch-tile.surprise img{width:62%;height:62%;animation:dice 3.2s var(--spring) infinite}
+@keyframes dice{0%,50%{transform:none}65%{transform:translateY(-18%) rotate(180deg) scale(1.12)}80%,100%{transform:rotate(360deg)}}
+.sketch-tile.done{background:#fff;overflow:visible}
+.sketch-tile .own{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:22px}
+.sketch-tile .medal{position:absolute;right:-9px;top:-11px;width:34%;height:auto;max-width:56px;filter:drop-shadow(0 3px 0 rgba(43,36,64,.3));animation:medal 2.8s calc(var(--i)*-300ms) ease-in-out infinite}
+@keyframes medal{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg) scale(1.1)}}
+.stamp-tab{background:var(--c,#fff)}
+.stamp-tab.on{background:#fff}
+.stamp-choice{border-color:#fff;transition:transform 160ms var(--spring)}
+.stamp-choice:active{transform:scale(1.14)}
+.stamp-grid{border-radius:18px}
+
+/* ---------- gallery: a washing line ---------- */
+.gallery{background:radial-gradient(circle 11px at 22px 22px,#FFB7D8 98%,transparent) 0 0/64px 64px,radial-gradient(circle 11px at 54px 54px,#FFB7D8 98%,transparent) 0 0/64px 64px,#FF9FCB}
+.gallery-grid{gap:26px 0;padding:14px 0 30px;margin:0 calc(-1*var(--pad))}
+.hang{position:relative;padding:20px 12px 0;animation:hang-in 480ms calc(min(var(--i),8)*60ms) var(--spring) backwards}
+@keyframes hang-in{from{transform:translateY(-60px);opacity:0}}
+.rope{position:absolute;left:0;top:0;width:100%;height:22px;overflow:visible}
+.rope path{fill:none;stroke:#fff;stroke-width:5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 3px 0 rgba(43,36,64,.18))}
+.gallery .pic-card{width:100%;transform-origin:50% -8px;border-radius:14px;border-width:8px;padding:0;animation:swing 3.6s calc(var(--i,0)*-700ms) ease-in-out infinite}
+.gallery .pic-thumb{border-radius:8px}
+@keyframes swing{0%,100%{transform:rotate(calc(var(--tilt,0deg) - 1.6deg))}50%{transform:rotate(calc(var(--tilt,0deg) + 1.6deg))}}
+.peg{position:absolute;left:50%;top:-24px;width:16px;height:34px;margin-left:-8px;border-radius:5px;background:#FFD21F;border:3px solid var(--ink)}
+.hang:nth-child(3n+2) .peg{background:#4FC3F7}.hang:nth-child(3n) .peg{background:#8FEBC0}
+.gallery-grid.throw-mode .pic-card{animation:card-wobble .3s ease-in-out infinite alternate}
+
+/* ---------- camera: a little theatre ---------- */
+.camera{overflow:hidden;background:radial-gradient(circle at 50% 40%,#FFB3A6 0 38vmin,transparent 38.3vmin),#FF8A7A}
+.camera:not(.camera-error-screen):before,.camera:not(.camera-error-screen):after{content:"";position:absolute;top:0;bottom:0;width:54%;z-index:6;pointer-events:none;background:repeating-linear-gradient(90deg,#E0485A 0 22px,#C93649 22px 40px);animation:curtain-l 1s 120ms var(--soft) both}
+.camera:not(.camera-error-screen):before{left:0;border-right:8px solid #FFD21F}
+.camera:not(.camera-error-screen):after{right:0;border-left:8px solid #FFD21F;animation-name:curtain-r}
+@keyframes curtain-l{to{transform:translateX(-101%)}}@keyframes curtain-r{to{transform:translateX(101%)}}
+.camera-frame{animation:frame-in 700ms 300ms var(--spring) backwards}
+@keyframes frame-in{from{transform:scale(.8)}}
+.shutter{animation:shutter-calls 1.8s ease-in-out infinite}
+.shutter:active{transform:scale(.88)}
+@keyframes shutter-calls{50%{box-shadow:0 6px 0 rgba(43,36,64,.25),0 0 0 12px rgba(255,255,255,.4)}}
+.countdown{-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;text-shadow:none;font-size:clamp(120px,44vmin,300px)}
+
+/* ---------- looks, preview and printing: a stage with turning light ---------- */
+.prev,.printing{overflow:hidden}
+.prev:before,.printing:before{content:"";position:absolute;left:50%;top:42%;width:130vmax;height:130vmax;margin:-65vmax 0 0 -65vmax;z-index:-1;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.17) 0 10deg,transparent 10deg 20deg);animation:turn 50s linear infinite}
+.prev{background:#9C8CFF}.printing{background:#9C8CFF}.looks-screen{background:#FF8A7A}
+.prev .label{box-shadow:0 0 0 14px #F3E6CC,0 0 0 19px #fff,0 16px 0 17px rgba(43,36,64,.22)}
+.prev .roll{will-change:transform;animation:label-in 620ms var(--spring) backwards,label-float 4s 700ms ease-in-out infinite}
+@keyframes label-in{from{transform:scale(.4) rotate(-14deg)}}
+@keyframes label-float{0%,100%{transform:rotate(-.8deg)}50%{transform:translateY(-6px) rotate(.8deg)}}
+.big{position:relative;box-shadow:0 10px 0 #1B9A57,0 18px 0 rgba(43,36,64,.18);transition:transform 160ms var(--spring);animation:big-calls 2.6s 2s ease-in-out infinite}
+.big span{-webkit-text-stroke:.2em #14663B;paint-order:stroke fill;text-shadow:none;font-size:1.15em}
+.big:active{transform:translateY(8px) scale(1.02,.92);animation:none}
+.big:disabled{animation:none}
+@keyframes big-calls{0%,70%,100%{transform:none}78%{transform:scale(1.05,.94)}86%{transform:translateY(-7px) scale(.98,1.04)}94%{transform:scale(1.03,.97)}}
+.copies .btn{--c:#FFE06B;--d:#D9A400}
+.copy-number{display:inline-block;font-size:44px;color:#fff;-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill}
+.copy-stickers i{width:26px;height:28px;background:#fff;animation:pop-in 320ms var(--spring) both}
+.sparkle{width:10px;margin-left:-5px;box-shadow:0 0 0 2px #FFD21F,0 0 26px 10px #FFF3B0}
+.sparkle:before,.sparkle:after{font-size:34px}
+.look{transition:transform 220ms var(--spring)}
+.look.on{animation:look-alive 1.8s ease-in-out infinite}
+@keyframes look-alive{0%,100%{transform:translateY(-6px) rotate(-1.5deg)}50%{transform:translateY(-9px) rotate(1.5deg)}}
+
+.printing-stage{width:min(78vmin,520px);height:min(78vmin,520px)}
+.mini-drawing{width:min(30vmin,150px);border:6px solid #fff;padding:0;animation:tool-alive .7s ease-in-out infinite}
+.flying-dots i{width:20px;height:20px;border-width:3px;left:min(17vmin,90px);bottom:min(20vmin,110px)}
+.printing[data-stage=done] .printing-stage{animation:dance 1.5s ease-in-out infinite}
+@keyframes dance{0%,100%{transform:rotate(-4deg)}25%{transform:translateY(-16px)}50%{transform:rotate(4deg)}75%{transform:translateY(-16px)}}
+.printing[data-stage=done] .printing-stage #body{animation:none}
+.print-strip.ready{top:60%;width:76%;display:grid;place-items:center;overflow:visible;border:0;border-radius:12px;background:#fff;box-shadow:0 0 0 6px #F3E6CC,0 0 0 11px #fff,0 10px 0 10px rgba(43,36,64,.26);animation:label-ready 1s var(--spring) both}
+.print-strip.ready.round{width:56%;border-radius:50%}
+.print-strip.ready img{width:var(--pw);height:var(--ph);border-radius:inherit}
+.tall .print-strip.ready{width:46%}
+.printing-stage.tall{margin-bottom:min(24vmin,170px)}
+@keyframes label-ready{from{transform:translate(-50%,10%) scale(.4)}45%{transform:translate(-50%,-42%) scale(1.35) rotate(-9deg)}to{transform:translate(-50%,0)}}
+.hand{position:absolute;top:22%;width:max(13%,26px);aspect-ratio:1;border-radius:50%;background:#fff;border:6px solid var(--ink);animation:pop-in 400ms 700ms var(--spring) backwards}
+.tall .hand{width:22%;top:16%}
+.hand.left{right:calc(100% - 4px)}.hand.right{left:calc(100% - 4px)}
+.crowd{position:absolute;left:0;right:0;bottom:calc(-6px - var(--safe-b));display:flex;justify-content:space-evenly;align-items:flex-end;pointer-events:none}
+.crowd img{width:min(20vw,17vh,130px);filter:drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 -2.5px 0 #fff);animation:crowd-in 600ms calc(var(--i)*90ms) var(--spring) backwards,crowd-hop 760ms calc(600ms + var(--i)*110ms) ease-in-out infinite}
+@keyframes crowd-in{from{transform:translateY(120%)}}
+@keyframes crowd-hop{0%,100%{transform:scale(1.06,.92)}45%{transform:translateY(-34%) rotate(calc((var(--i) - 2)*4deg))}}
+.print-actions .btn{--btn:84px}
+.printing .print-actions{z-index:22;animation:pop-in 420ms var(--spring) both}
+.problem-bubble{width:min(26vmin,130px);height:min(26vmin,130px);border-width:6px}
+.printing-problem .printing-dotty{width:min(52vmin,300px);height:min(52vmin,300px)}
+.needs-help{animation:needs-help 2.6s ease-in-out infinite}
+@keyframes needs-help{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-5deg)}}
+@media (orientation:landscape) and (max-height:499px){
+  .printing-stage.tall{width:62vmin;height:62vmin;margin-bottom:22vmin}
+}
+@media (orientation:landscape){
+  .printing[data-stage=done]{flex-direction:row;gap:9vw}.printing[data-stage=done] .printing-center{width:auto}
+  .printing-stage{margin-bottom:8vmin}
+  .crowd{justify-content:space-between}.crowd img:nth-child(3){visibility:hidden}
+}
+@media (orientation:portrait) and (max-height:719px){.crowd img:nth-child(3){visibility:hidden}}
+
+/* ---------- connect sheet ---------- */
+.sheet-panel{border-top:8px solid #4FC3F7}
+.sheet-panel{animation:sheet-up 420ms var(--spring)}
+@keyframes sheet-up{from{transform:translateY(100%)}60%{transform:translateY(-2%)}}
+.sheet-panel:after{content:"";position:absolute;left:0;right:0;bottom:-60px;height:60px;background:inherit}
+.power-picture{overflow:visible;margin-top:22px}
+.finger{animation:press 1.8s ease-in-out infinite}
+.power-knob{animation:knob 1.8s ease-in-out infinite}
+.ripples{animation:ripples 1.8s ease-out infinite}
+@keyframes press{0%,100%{transform:translateY(-16px)}45%,58%{transform:translateY(14px)}}
+@keyframes knob{0%,34%,70%,100%{transform:none}45%,58%{transform:translateY(7px)}}
+@keyframes ripples{0%,44%{opacity:0}52%{opacity:1}90%,100%{opacity:0}}
+.connect-go{animation:big-calls 2.6s 1s ease-in-out infinite}
+.label-choice{background:#FFE9F4;transition:transform 160ms var(--spring)}
+.label-choice:nth-child(3n+2){background:#E2F5FF}.label-choice:nth-child(3n){background:#FFF6CF}
+.label-choice:active{transform:scale(1.08,.94)}
+/* a phone on its side: picture left, buttons right, nothing to scroll for */
+@media (orientation:landscape) and (max-height:499px){
+  .connect-sheet{height:88dvh}
+  .connect-sheet:not(:has(.label-question,.connect-iphone,.connect-help)){display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;align-content:center;justify-items:center;gap:10px 24px;padding-top:8px}
+  .connect-sheet:not(:has(.label-question,.connect-iphone,.connect-help)) .connect-dotty{grid-row:1/4;grid-column:1;width:200px;height:210px}
+  .connect-sheet:not(:has(.label-question,.connect-iphone,.connect-help)) .power-picture{grid-column:2;width:138px;margin-top:14px}
+  .connect-sheet:not(:has(.label-question,.connect-iphone,.connect-help)) .connect-go,.connect-sheet:not(:has(.label-question,.connect-iphone,.connect-help)) .link-btn{grid-column:2}
+  .connect-sheet:has(.label-question) .connect-dotty{width:84px;height:92px}
+  .connect-sheet .label-choices{grid-template-columns:repeat(6,minmax(0,1fr));max-width:720px}
+}
+
+/* while a finger draws, all decoration holds still: the line comes first */
+[data-busy] *{animation-play-state:paused!important}
+[data-busy] .fill-veil,[data-busy] .stamp-drop{animation-play-state:running!important}
+.companion .antenna{animation:none}
+.companion .gaze{transition:none}
+
+/* ---------- less movement, for devices that ask for it ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-delay:0s!important}
+  .cloud.c1{left:8%}.cloud.c2{left:58%}.cloud.c3{left:74%}
+  .falling,.shooting,.flying-dots,.crowd{display:none}
+  .flash,.drop{display:none!important}
+}

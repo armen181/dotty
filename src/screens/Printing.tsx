@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type { PrintTaskName } from "@mmote/niimbluelib";
 import { INKS } from "../core/inks.ts";
 import { isAndroid } from "../app/device.ts";
@@ -29,6 +30,14 @@ const PROBLEM_INFO: Record<PrintProblem, { icon: string; voice: PhraseKey; wait?
   busy: { icon: "1F504", voice: "oops" },
   unknown: { icon: "1F504", voice: "oops" },
 };
+
+/** Two paper cannons from the lower corners. */
+function celebrate() {
+  spawnConfetti(0, window.innerHeight * 0.8, 1);
+  spawnConfetti(window.innerWidth, window.innerHeight * 0.8, -1);
+}
+
+const CROWD = ["1F430", "1F438", "1F981", "1F43B", "1F984"];
 
 export function Printing() {
   const request = useApp((s) => s.printRequest);
@@ -72,6 +81,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
   const [showButtons, setShowButtons] = useState(false);
   const [miniUrl, setMiniUrl] = useState("");
   const [stripUrl, setStripUrl] = useState("");
+  const [readyUrl, setReadyUrl] = useState("");
   const started = useRef(false);
   const saidPrinting = useRef(false);
   /** Automatic retries after "lid open". Limited, in case a printer reports the lid wrongly. */
@@ -106,15 +116,17 @@ function PrintingJob({ request }: { request: PrintRequest }) {
     ctx.drawImage(request.picture.lines, fit.x, fit.y, fit.width, fit.height);
     setMiniUrl(colors.toDataURL());
 
-    // The printed strip shows exactly the bitmap sent to the printer.
-    const strip = document.createElement("canvas");
-    strip.width = job.printBmp.width;
-    strip.height = job.printBmp.height;
-    const rgba = bitmapToRgba(job.printBmp);
-    strip
-      .getContext("2d")!
-      .putImageData(new ImageData(new Uint8ClampedArray(rgba.data), rgba.width, rgba.height), 0, 0);
-    setStripUrl(strip.toDataURL());
+    const asUrl = (bitmap: typeof job.printBmp) => {
+      const c = document.createElement("canvas");
+      c.width = bitmap.width;
+      c.height = bitmap.height;
+      const rgba = bitmapToRgba(bitmap);
+      c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(rgba.data), rgba.width, rgba.height), 0, 0);
+      return c.toDataURL();
+    };
+    // Coming out of the slot: exactly the bitmap sent to the printer. In Dotty's hands: the way the child drew it.
+    setStripUrl(asUrl(job.printBmp));
+    setReadyUrl(asUrl(job.preview.bitmap));
   }, [job, request.picture]);
 
   const langRef = useRef(lang);
@@ -156,7 +168,8 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       setStage("done");
       speak("done", langRef.current);
       playHooray();
-      spawnConfetti(window.innerWidth / 2, window.innerHeight / 2);
+      celebrate();
+      timers.current.push(window.setTimeout(celebrate, 900));
       if (isAndroid()) navigator.vibrate?.([20, 40, 20]);
       const t = window.setTimeout(() => {
         if (mounted.current) setShowButtons(true);
@@ -272,7 +285,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
           <div className="problem-bubble">
             <img src={`/icons/${info.icon}.svg`} alt="" draggable={false} />
           </div>
-          <Dotty mood="needsHelp" className="printing-dotty needs-help" />
+          <Dotty mood="needsHelp" mouth="oh" arms="down" className="printing-dotty needs-help" />
           <p className="sr-only">{PHRASES[info.voice][lang]}</p>
           {tooHotLeft > 0 && (
             <div className="too-hot-wait" aria-label={`${PHRASES.tooHot[lang]} ${tooHotLeft}`}>
@@ -328,6 +341,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
 
   const sliding = Math.max(0, Math.min(1, (progress - 0.6) / 0.4));
   const showStrip = stage === "done" || progress >= 0.6;
+  const { geom } = job.preview;
   const labelAspect = `${request.label.widthMm} / ${request.label.heightMm}`;
 
   return (
@@ -338,21 +352,32 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       data-progress={progress.toFixed(3)}
     >
       <div className="printing-center">
-        <div className="printing-stage">
+        <div className={`printing-stage${geom.displayH > geom.displayW ? " tall" : ""}`}>
           <Dotty
             mood={stage === "done" ? "proud" : "working"}
+            mouth={stage === "done" || !showStrip ? "open" : "smile"}
             className={`printing-dotty ${stage === "done" ? "dotty-proud" : "dotty-work"}`}
           />
-          {showStrip && (
+          {showStrip && stage !== "done" && (
             <div
               className="print-strip"
               style={{
                 aspectRatio: labelAspect,
-                clipPath: `inset(0 0 ${(1 - (stage === "done" ? 1 : sliding)) * 100}% 0)`,
-                transform: stage === "done" ? undefined : `translateX(calc(-50% + ${Math.sin(sliding * Math.PI * 25) * 2}px))`,
+                clipPath: `inset(0 0 ${(1 - sliding) * 100}% 0)`,
+                transform: `translateX(calc(-50% + ${Math.sin(sliding * Math.PI * 25) * 2}px))`,
               }}
             >
               {stripUrl && <img src={stripUrl} alt="" draggable={false} />}
+            </div>
+          )}
+          {stage === "done" && (
+            <div
+              className={`print-strip ready${request.label.round ? " round" : ""}`}
+              style={{ aspectRatio: `${geom.displayW} / ${geom.displayH}`, "--pw": `${geom.pw}%`, "--ph": `${geom.ph}%` } as CSSProperties}
+            >
+              {readyUrl && <img src={readyUrl} alt="" draggable={false} />}
+              <i className="hand left" />
+              <i className="hand right" />
             </div>
           )}
         </div>
@@ -376,6 +401,13 @@ function PrintingJob({ request }: { request: PrintRequest }) {
           </>
         )}
       </div>
+      {stage === "done" && (
+        <div className="crowd" aria-hidden="true">
+          {CROWD.map((f, i) => (
+            <img key={f} src={`/world/${f}.svg`} alt="" style={{ "--i": i } as CSSProperties} />
+          ))}
+        </div>
+      )}
       {stage === "done" && showButtons && (
         <div className="print-actions" data-visible="1">
           <Btn

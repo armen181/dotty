@@ -4,6 +4,7 @@ import { PHRASES, type Lang } from "../core/phrases.ts";
 import { speak } from "../audio/voice.ts";
 import type { Sketch } from "../app/sketches.ts";
 import {
+  CATEGORY_LOOK,
   letters,
   loadSketchImage,
   loadSketches,
@@ -57,7 +58,6 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
     <div className="tray stamp-tray" role="dialog" aria-label={PHRASES.stickers[lang]}>
       <div className="stamp-tabs" role="tablist" aria-label={PHRASES.stickers[lang]}>
         {categories.map((c) => {
-          const first = sketches.find((sk) => sk.category === c);
           return (
             <button
               key={c}
@@ -67,12 +67,13 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
               aria-label={tabLabel(c)}
               title={tabLabel(c)}
               className={`stamp-tab${tab === c ? " on" : ""}`}
+              style={{ "--c": CATEGORY_LOOK[c].colour } as CSSProperties}
               onClick={() => {
                 setTab(c);
                 speak(c, lang);
               }}
             >
-              {first ? <img src={`/sketches/${first.file}`} alt="" draggable={false} /> : null}
+              <img src={`/world/${CATEGORY_LOOK[c].icon}.svg`} alt="" draggable={false} />
             </button>
           );
         })}

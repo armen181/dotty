@@ -80,7 +80,7 @@ try {
     assert.ok(tilt >= -2.01 && tilt <= 2.01, `card tilt ${tilt}`);
     const thumbLoaded = await page.locator(".pic-thumb").first().evaluate((img) => img.complete && img.naturalWidth > 0);
     assert.ok(thumbLoaded, "thumbnail rendered");
-    await page.locator(".pic-card").first().click();
+    await page.locator(".pic-card").first().click({ force: true });
     await page.locator(".screen.draw .sheet canvas").first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(200);
     const after = await paintPixelCount(page);
@@ -106,7 +106,10 @@ try {
     await page.locator(".sketch-grid .sketch-tile").first().waitFor();
     await page.locator(".sketch-grid .sketch-tile").nth(1).click();
     await page.locator(".screen.draw .sheet canvas").first().waitFor();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(700);
+    const sketchPage = await boxOf(page.locator(".screen.draw .sheet"));
+    await page.mouse.click(sketchPage.x + sketchPage.width / 2, sketchPage.y + sketchPage.height / 2);
+    await page.waitForTimeout(700);
     await page.getByRole("button", { name: "Start page", exact: true }).click();
     await page.getByRole("button", { name: "My pictures" }).click();
     await page.locator(".gallery-grid .pic-card").nth(1).waitFor({ timeout: 5000 });

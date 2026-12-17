@@ -10,11 +10,13 @@ import type { BrushKind, Tool } from "../core/paintEngine.ts";
 import { createPicture, isPictureEmpty, layerCanvases, type Picture } from "../app/picture.ts";
 import { go } from "../app/nav.ts";
 import { useApp } from "../app/store.ts";
-import { useWakeLock } from "../app/device.ts";
+import { useMedia, useWakeLock } from "../app/device.ts";
 import { savePicture } from "../storage/pictures.ts";
 import { Btn } from "../ui/Btn.tsx";
 import { BigPaperIcon } from "../ui/BigPaperIcon.tsx";
+import { Companion, type Cheer } from "../ui/Companion.tsx";
 import { Crayon } from "../ui/Crayon.tsx";
+import { dropStamp, revealFill } from "../ui/drawEffects.ts";
 import { StampTray } from "../ui/StampTray.tsx";
 
 const BRUSHES: { kind: BrushKind; icon: string; phrase: PhraseKey }[] = [
@@ -25,6 +27,9 @@ const BRUSHES: { kind: BrushKind; icon: string; phrase: PhraseKey }[] = [
 ];
 
 const SIZE_KEYS: PhraseKey[] = ["small", "medium", "large"];
+
+/** Share of the page width, from the stamp sizes in paintEngine.ts. */
+const STAMP_MM = [9, 14, 20];
 
 type Tray = "brush" | "eraser" | "crayons" | "stamps" | null;
 
@@ -43,11 +48,13 @@ export function Draw() {
 function DrawScreen({ picture }: { picture: Picture }) {
   const engine = picture.engine;
   const sheetRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLElement>(null);
   const shakeTimer = useRef<number | undefined>(undefined);
   const saveTimer = useRef<number | undefined>(undefined);
   const dirty = useRef(false);
   const skipCleanupSave = useRef(false);
-  const hadContent = useRef(!isPictureEmpty(picture));
+  /** Worth saving although the child has not drawn yet: a new photo. An untouched sketch is not. */
+  const hadContent = useRef(!!picture.photoSource && !picture.createdAt);
   const lastBrush = useRef<BrushKind>(engine.brush === "crayon" && engine.tool !== "brush" ? "crayon" : engine.brush);
 
   const [tool, setTool] = useState<Tool>(engine.tool);
@@ -60,6 +67,11 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const [drawing, setDrawing] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [undoTilt, setUndoTilt] = useState(false);
+  const [cheer, setCheer] = useState<Cheer>(null);
+  const steps = useRef(0);
+  /** The print button waves once there is something worth printing. */
+  const [printCalls, setPrintCalls] = useState(false);
+  const printTimer = useRef<number | undefined>(undefined);
   const pointerDown = useRef(false);
   const lastSparkle = useRef<{ x: number; y: number } | null>(null);
   const sparkleCarry = useRef(0);
@@ -69,6 +81,8 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const lang = useApp((s) => s.lang);
 
   useWakeLock(true);
+  /** A phone on its side: the paper fills the height, so Dotty stands next to the tools instead of behind the paper. */
+  const lowScreen = useMedia("(orientation: landscape) and (max-height: 499px)");
 
   const t = (key: PhraseKey) => PHRASES[key][lang];
   const ink = INKS.find((k) => k.id === inkId) ?? INKS[0];
@@ -100,12 +114,18 @@ function DrawScreen({ picture }: { picture: Picture }) {
     }
     const detach = engine.attach(sheet);
     engine.maxFillShare = picture.photoLook === "photo" || picture.photoLook === "comic" ? 0.5 : 1;
+    engine.onFilled = (patch) => {
+      if (!picture.photoSource) revealFill(picture.paint, picture, patch);
+    };
     engine.onEffect = (kind, x, y) => {
       const color = engine.ink.hex;
+      if (kind !== "sticker") setCheer({ kind: kind === "fill" ? "fill" : "blocked", n: steps.current });
       if (kind === "fill") {
         spawnFillDrops(x, y, color);
         playSplash();
       } else if (kind === "sticker") {
+        if (engine.sticker) dropStamp(sheet, engine.sticker, x, y, (STAMP_MM[engine.size] * 24) / picture.width);
+        setCheer({ kind: "stamp", n: steps.current });
         spawnStampRing(x, y, color);
         playPlop();
         if (isAndroid()) navigator.vibrate?.(10);
@@ -121,6 +141,11 @@ function DrawScreen({ picture }: { picture: Picture }) {
     const onChange = () => {
       setCanUndo(engine.canUndo);
       dirty.current = true;
+      steps.current++;
+      if (engine.tool === "brush") setCheer({ kind: "stroke", n: steps.current });
+      setPrintCalls(false);
+      clearTimeout(printTimer.current);
+      if (steps.current >= 4) printTimer.current = window.setTimeout(() => setPrintCalls(true), 6000);
       clearTimeout(saveTimer.current);
       saveTimer.current = window.setTimeout(persist, 1500);
     };
@@ -140,6 +165,8 @@ function DrawScreen({ picture }: { picture: Picture }) {
       picture.live.height = 0;
       engine.onChange = () => {};
       engine.onEffect = () => {};
+      engine.onFilled = () => {};
+      clearTimeout(printTimer.current);
       clearTimeout(saveTimer.current);
       document.removeEventListener("visibilitychange", onVisibility);
       if (!skipCleanupSave.current && (dirty.current || hadContent.current)) {
@@ -157,6 +184,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
     const stop = () => {
       setDrawing(false);
       pointerDown.current = false;
+      delete screenRef.current?.dataset.busy;
     };
     addEventListener("pointerup", stop);
     addEventListener("pointercancel", stop);
@@ -242,7 +270,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const onHome = async () => {
     clearTimeout(saveTimer.current);
     skipCleanupSave.current = true;
-    if (dirty.current || hadContent.current || !isPictureEmpty(picture)) {
+    if (dirty.current || hadContent.current) {
       dirty.current = false;
       const saved = await savePicture(picture);
       // The picture is safe. The box is just very full, so let the child choose what may go.
@@ -274,6 +302,8 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   const onSheetPointerDown = () => {
     pointerDown.current = true;
+    // Everything decorative holds still while the finger draws (see data-busy in world.css). No re-render needed for that.
+    if (screenRef.current) screenRef.current.dataset.busy = "";
     lastSparkle.current = null;
     sparkleCarry.current = 0;
     lastMoveTime.current = performance.now();
@@ -306,6 +336,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   return (
     <main
+      ref={screenRef}
       className={`screen draw${big ? " big-paper" : ""}${drawing ? " drawing" : ""}${shaking ? " shaking" : ""}`}
       data-screen="draw"
       style={style}
@@ -316,11 +347,20 @@ function DrawScreen({ picture }: { picture: Picture }) {
           <Btn icon="21A9" label={t("undo")} className={undoTilt ? "spin-arrow" : ""} disabled={!canUndo} onClick={onUndo} />
         </div>
         <div className="r">
-          <Btn tone="go" icon="1F5A8" label={t("print")} onClick={onPrint} />
+          <Btn tone="go" icon="1F5A8" label={t("print")} className={printCalls ? "calls" : ""} onClick={onPrint} />
         </div>
       </div>
 
+      <div className="toybox a" aria-hidden="true" />
+      <div className="toybox b" aria-hidden="true" />
+
+      {lowScreen && <Companion cheer={cheer} />}
       <div className="stage">
+        {!lowScreen && (
+          <div className="peek">
+            <Companion cheer={cheer} />
+          </div>
+        )}
         <div
           ref={sheetRef}
           className={`sheet${picture.label.round ? " round" : ""}${shaking ? " shake" : ""}${undoTilt ? " undo-tilt" : ""}`}
@@ -336,11 +376,12 @@ function DrawScreen({ picture }: { picture: Picture }) {
       </div>
 
       <div className="tools">
-        <Btn icon="1F58C" label={t("brush")} selected={tool === "brush"} onClick={() => onTool("brush")} />
-        <Btn icon="1FAA3" label={t("fill")} selected={tool === "fill"} onClick={() => onTool("fill")} />
-        <Btn icon="2B50" label={t("stickers")} selected={tool === "sticker"} onClick={() => onTool("stamp")} />
-        <Btn icon="1F9FD" label={t("eraser")} selected={tool === "eraser"} onClick={() => onTool("eraser")} />
+        <Btn icon="1F58C" className="t-brush" label={t("brush")} selected={tool === "brush"} onClick={() => onTool("brush")} />
+        <Btn icon="1FAA3" className="t-fill" label={t("fill")} selected={tool === "fill"} onClick={() => onTool("fill")} />
+        <Btn icon="2B50" className="t-stamp" label={t("stickers")} selected={tool === "sticker"} onClick={() => onTool("stamp")} />
+        <Btn icon="1F9FD" className="t-eraser" label={t("eraser")} selected={tool === "eraser"} onClick={() => onTool("eraser")} />
         <Btn
+          className="t-big"
           label={t("bigPaper")}
           selected={big}
           onClick={() => {

@@ -30,7 +30,7 @@ You are the developer. Work through the phases in section 19, in order. For each
 | `assets/sketches/*.svg`, `assets/sketches.json` | 139 line drawings with categories | viewed |
 | `assets/icons/*.svg` | colour icons for buttons | viewed |
 | `assets/dotty.svg` | mascot, with element ids for animation | viewed |
-| `docs/mockups/*.png` | screenshots of the layout running the real engine | reference for look and position |
+| `docs/mockups/*.png` | screenshots of the first layout | old look, see 5.0 |
 
 **Not tested: a real printer, a real iPhone, and the beacio extension.** See section 20.
 
@@ -226,6 +226,35 @@ Outlines sit on top, so a child can scribble over a lion and the lion stays visi
 ## 5. Look and feel
 
 Style: **a bright toy box made of stickers.** Chunky white-edged buttons with a solid lower edge that press down like toys. Flat saturated colours, soft white dots in the background (a nod to printing), dark plum outlines. No gradients, no glass effects, no thin lines, no grey text.
+
+### 5.0 Sticker world (redesign of 17 December 2026)
+
+The product owner found the first version too plain. **Where this section and older text differ, this section wins.** The mockups in `docs/mockups/` show the old look, `docs/look/` the current one. All of it is in `src/styles/world.css`, loaded last.
+
+Idea: the app is a small living world made of stickers, and the child's own drawings live in it. That, not points or streaks, is the reason to come back.
+
+| Where | What | Code |
+|---|---|---|
+| Home, sky | sun, clouds and rainbow by day, orange sky 6-8 and 18-20 h, moon and stars at night. Snow, petals or leaves by season. | `HomeWorld.tsx`, `world.ts` |
+| Home, hills | big Dotty with arms, waves, eyes follow the finger. Every poke is another trick (jump, giggle, spin, paper heart) with hearts. | `Home.tsx`, `Dotty.tsx`, `gaze.ts` |
+| Home, residents | the 5 newest drawings, **cut out of the page like real stickers**. Animal friends fill free places. A tap makes them hop, each with its own note. | `stickers.ts`, `cutout.ts` |
+| Home, present | one surprise sketch per calendar day. Nothing is lost by staying away. | `world.ts` |
+| Home, cards | 397 px from the top at 412 x 915 (positions in `home-sketches.mjs`). Each picture shows what happens behind the card: a crayon draws, colour runs over the lion, the camera prints a photo. | `HomeArt.tsx` |
+| Home, printer button | printer with a green lamp when connected, with "Zzz" when not | `Home.tsx` |
+| Sketches | coloured category buttons with a progress bar. A sketch the child has coloured shows the child's own version with a star. | `Sketches.tsx` |
+| Draw | crayons with faces (the chosen one is awake), coloured tools in a violet toy box, Dotty looks over the paper and cheers. Paint spreads from the finger, stamps drop onto the page. | `Crayon.tsx`, `Companion.tsx`, `drawEffects.ts` |
+| Camera | theatre curtain opens | `world.css` |
+| Printing | Dotty eats the colours; when done it holds up the label the way the child drew it, friends hop, two paper cannons | `Printing.tsx` |
+| Gallery | pictures hang on a washing line and swing | `Gallery.tsx` |
+| Titles | chunky white letters with an ink outline, one by one a little crooked | `Word.tsx` |
+
+Rules that keep it fast and kind:
+
+- **While a finger draws, all decoration pauses** (`data-busy` on the Draw screen). The line comes first.
+- Loops move only by `transform` and `opacity`, each part as its own element. Moving parts inside one SVG or `stroke-dashoffset` loops kept a 6 times slowed processor 99 % busy; now it is about 30 %.
+- At most 140 particles, and only the touched part of their canvas is cleared.
+- With `prefers-reduced-motion` nothing loops (`world.mjs` checks this).
+- No streaks, no countdowns, no pressure to return.
 
 ### 5.1 Each place has its own colour
 
@@ -470,8 +499,8 @@ On failure, Dotty changes to "needs help" (11.4).
 - White cards with slight random tilt (-2 to 2 degrees), newest first. 2 columns on an upright phone, 3 sideways, 4 on tablets. The page scrolls.
 - Tap: the card grows into Draw.
 - A small trash button (56 px) at the top switches to "throw away" mode: the cards wobble and show a red cross. Tapping one asks `throwAway` with two large pictures: trash, and heart (keep). The heart is larger.
-- At most 60 pictures. Never delete silently.
-- Full: Dotty says `galleryFull` and throw-away mode opens.
+- From 60 pictures on, the gallery asks for room: leaving Draw opens it in throw-away mode and Dotty says `galleryFull`. A drawing is **never refused, dropped or deleted silently**, so there can be more than 60 for a while.
+- A sketch the child only looked at is not saved.
 - Empty: Dotty holding an empty frame and a big "Draw" card.
 
 ### 6.9 Parents
@@ -725,7 +754,7 @@ Names are used in CSS and code. Two shared curves: `--spring: cubic-bezier(.34,1
 Rules:
 
 - Never block touch during A2, A3, A6, A7, A9, A10, A11 or A13. Children tap fast.
-- At most 80 moving particles at once. Draw them on one shared canvas above the page with `pointer-events: none`.
+- At most 140 moving particles at once. Draw them on one shared canvas above the page with `pointer-events: none`.
 - With `prefers-reduced-motion: reduce`: no loops, no particles, no shaking. A5, A14 and A16 become 200 ms fades.
 - Vibrate on Android only: 10 ms for A11, and 20-40-20 ms for A16.
 
@@ -872,7 +901,7 @@ Children's data laws (GDPR in Europe, COPPA in the USA) are easiest to meet by c
 | Long press opens a menu or selects text | `-webkit-touch-callout: none; user-select: none`; stop `contextmenu` |
 | Safari bars change the height | use `100dvh`, never `100vh` |
 | Swipe from the screen edge goes back in Safari | cannot be turned off. Keep 12 px free at the sides, and autosave. |
-| Full screen | Android only: `document.documentElement.requestFullscreen({ navigationUI: "hide" })` on the first tap. The device list may end it. Return to full screen on the next tap on home. |
+| Full screen | Android only: `document.documentElement.requestFullscreen({ navigationUI: "hide" })` in a `click` handler, never in `pointerdown`: a finger going down is not a user gesture for browsers. Not for taps inside dialogs, because asking uses up the gesture that the Bluetooth list needs. The device list may end it. Return to full screen on the next tap on home. |
 | Screen goes dark | wake lock on Draw and Printing; ask again after `visibilitychange` |
 | Firefox on Android returns no combined events | already handled in the engine |
 | Privacy browsers change canvas pixels when reading | small changes are harmless, because colours are matched to the nearest crayon |

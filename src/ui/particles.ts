@@ -39,7 +39,7 @@ function ensureCanvas(): CanvasRenderingContext2D | null {
     });
     document.body.appendChild(canvas);
   }
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   const w = Math.round(window.innerWidth * dpr);
   const h = Math.round(window.innerHeight * dpr);
   if (canvas.width !== w || canvas.height !== h) {
@@ -54,12 +54,13 @@ function ensureCanvas(): CanvasRenderingContext2D | null {
 }
 
 function add(p: Particle): void {
-  if (particles.length >= 80) particles.shift();
+  if (particles.length >= 140) particles.shift();
   particles.push(p);
   if (!raf) raf = requestAnimationFrame(tick);
 }
 
 let last = 0;
+let dirty = { x0: 0, y0: 0, x1: 0, y1: 0 };
 function tick(now: number): void {
   const c = ensureCanvas();
   if (!c) {
@@ -69,7 +70,9 @@ function tick(now: number): void {
   }
   const dt = Math.min(40, last ? now - last : 16);
   last = now;
-  c.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  // Only the part that was drawn on last time: clearing the whole screen costs a slow phone half a frame.
+  if (dirty.x1 > dirty.x0) c.clearRect(dirty.x0, dirty.y0, dirty.x1 - dirty.x0, dirty.y1 - dirty.y0);
+  dirty = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   particles = particles.filter((p) => p.life > 0);
   for (const p of particles) {
     p.life -= dt;
@@ -78,6 +81,11 @@ function tick(now: number): void {
     p.vy += p.gravity * (dt / 16);
     p.rotation += p.vr * (dt / 16);
     const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+    const reach = p.size * 2 + 4;
+    dirty = {
+      x0: Math.min(dirty.x0, p.x - reach), y0: Math.min(dirty.y0, p.y - reach),
+      x1: Math.max(dirty.x1, p.x + reach), y1: Math.max(dirty.y1, p.y + reach),
+    };
     c.globalAlpha = alpha;
     c.save();
     c.translate(p.x, p.y);
@@ -134,29 +142,44 @@ function tick(now: number): void {
   }
 }
 
-/** A9: one 8 px star per 40 px of movement, falls 20 px and fades. */
+/** A9: every 40 px of movement the crayon throws off a star and a crumb of wax. */
 export function spawnSparkle(x: number, y: number, color: string): void {
+  const side = Math.random() < 0.5 ? -1 : 1;
   add({
-    kind: "sparkle",
-    x: x + (Math.random() - 0.5) * 8,
-    y: y + (Math.random() - 0.5) * 8,
-    vx: (Math.random() - 0.5) * 0.4,
-    vy: 0.5,
-    gravity: 0.03,
-    life: 500,
-    maxLife: 500,
-    size: 5,
+    kind: Math.random() < 0.5 ? "star" : "sparkle",
+    x: x + (Math.random() - 0.5) * 10,
+    y: y + (Math.random() - 0.5) * 10,
+    vx: side * (0.8 + Math.random() * 1.4),
+    vy: -1.2 - Math.random(),
+    gravity: 0.11,
+    life: 650,
+    maxLife: 650,
+    size: 6 + Math.random() * 6,
+    color: Math.random() < 0.35 ? "#FFFFFF" : color,
+    rotation: Math.random() * 3,
+    vr: side * 0.12,
+  });
+  add({
+    kind: "drop",
+    x,
+    y,
+    vx: -side * (0.5 + Math.random()),
+    vy: -0.6 - Math.random() * 0.8,
+    gravity: 0.12,
+    life: 450,
+    maxLife: 450,
+    size: 2 + Math.random() * 2.5,
     color,
     rotation: 0,
-    vr: 0.06,
+    vr: 0,
   });
 }
 
-/** A10: 10 drops in the crayon colour fly 40 to 90 px outwards. */
+/** A10: 16 drops in the crayon colour fly 45 to 120 px outwards. */
 export function spawnFillDrops(x: number, y: number, color: string): void {
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.random() * 0.3;
-    const d = 40 + Math.random() * 50;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + Math.random() * 0.3;
+    const d = 45 + Math.random() * 75;
     add({
       kind: "drop",
       x,
@@ -166,7 +189,7 @@ export function spawnFillDrops(x: number, y: number, color: string): void {
       gravity: 0,
       life: 450,
       maxLife: 450,
-      size: 4 + Math.random() * 3,
+      size: 4 + Math.random() * 7,
       color,
       rotation: 0,
       vr: 0,
@@ -195,26 +218,66 @@ export function spawnStampRing(x: number, y: number, color: string): void {
   }
 }
 
-/** A16: 60 paper pieces in crayon colours, 25% hearts and stars. */
-export function spawnConfetti(cx: number, cy: number): void {
-  for (let i = 0; i < 60; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const speed = 2 + Math.random() * 6;
+/** Hearts float up, for example when Dotty is poked. */
+export function spawnHearts(x: number, y: number): void {
+  for (let i = 0; i < 9; i++) {
+    add({
+      kind: "heart",
+      x: x + (Math.random() - 0.5) * 90,
+      y: y + (Math.random() - 0.5) * 30,
+      vx: (Math.random() - 0.5) * 1.6,
+      vy: -1.6 - Math.random() * 1.8,
+      gravity: 0.01,
+      life: 1100,
+      maxLife: 1100,
+      size: 9 + Math.random() * 9,
+      color: ["#FF3B4E", "#FF6FB5", "#FFD21F"][i % 3],
+      rotation: (Math.random() - 0.5) * 0.6,
+      vr: (Math.random() - 0.5) * 0.04,
+    });
+  }
+}
+
+/** A round burst of stars in crayon colours. */
+export function spawnStars(x: number, y: number, count: number): void {
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + Math.random() * 0.4, speed = 2.2 + Math.random() * (count > 20 ? 6 : 2.5);
+    add({
+      kind: "star",
+      x,
+      y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      gravity: 0.05,
+      life: 800,
+      maxLife: 800,
+      size: 6 + Math.random() * 7,
+      color: INKS[1 + (i % 8)].hex,
+      rotation: Math.random() * Math.PI,
+      vr: 0.08,
+    });
+  }
+}
+
+/** A16: 45 paper pieces in crayon colours from one side, a quarter hearts and stars. `side` 1 shoots to the right. */
+export function spawnConfetti(x: number, y: number, side: 1 | -1): void {
+  const power = Math.min(1.5, Math.max(0.8, window.innerHeight / 800));
+  for (let i = 0; i < 45; i++) {
     const r = Math.random();
     const kind = r < 0.125 ? "heart" : r < 0.25 ? "star" : "piece";
     add({
       kind,
-      x: cx + (Math.random() - 0.5) * 80,
-      y: cy + (Math.random() - 0.5) * 60,
-      vx: Math.cos(a) * speed,
-      vy: Math.sin(a) * speed - 4,
-      gravity: 0.16,
-      life: 2200 + Math.random() * 300,
-      maxLife: 2500,
-      size: kind === "piece" ? 4 + Math.random() * 4 : 7 + Math.random() * 5,
-      color: INKS[Math.floor(Math.random() * INKS.length)].hex,
+      x,
+      y,
+      vx: side * (1.5 + Math.random() * (window.innerWidth / 75)),
+      vy: -(8 + Math.random() * 9) * power,
+      gravity: 0.24 * power,
+      life: 2300 + Math.random() * 500,
+      maxLife: 2800,
+      size: kind === "piece" ? 5 + Math.random() * 5 : 8 + Math.random() * 7,
+      color: INKS[1 + Math.floor(Math.random() * (INKS.length - 1))].hex,
       rotation: Math.random() * Math.PI,
-      vr: (Math.random() - 0.5) * 0.25,
+      vr: (Math.random() - 0.5) * 0.3,
     });
   }
 }

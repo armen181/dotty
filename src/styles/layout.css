@@ -344,8 +344,6 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .sheet.shake{animation:blocked-shake 240ms ease-in-out}
 .sheet.undo-tilt{animation:page-tilt 260ms var(--spring)}
 .spin-arrow img{animation:arrow-spin 260ms var(--spring)}
-.printing[data-stage="done"] .printing-stage #body{animation:dotty-proud-jump 1.6s var(--spring)}
-.printing[data-stage="done"] .print-strip{position:fixed;left:50%;top:50%;width:min(44vmin,52vw);transform:translate(-50%,-50%);animation:label-tear 1.6s var(--spring) both;z-index:20}
 .problem-bubble{animation:bubble-grow 500ms var(--spring) both}
 .problem-bubble img{animation:icon-nod 2s ease-in-out 500ms infinite}
 .countdown{animation:countdown-pop 800ms var(--spring) both}
@@ -360,7 +358,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
   .screen-wipe{animation:reduced-fade 200ms linear!important}
   .dotty-zzz,.particle-canvas{display:none!important}
-  .printing[data-stage="done"] .print-strip{animation:reduced-fade 200ms linear both!important}
+  .print-strip.ready{animation:reduced-fade 200ms linear both!important}
   .crayon.on i,.btn.on,.tray,.tray *,.sheet.shake,.sheet.undo-tilt,.spin-arrow img{animation:none!important}
 }
 

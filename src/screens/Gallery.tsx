@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
-import { pt } from "../app/parentTexts.ts";
 import { playCrumple } from "../audio/sounds.ts";
 import { speak } from "../audio/voice.ts";
 import { go } from "../app/nav.ts";
@@ -49,6 +48,7 @@ function EmptyPicture() {
 
 function ThumbCard({
   record,
+  index,
   throwMode,
   opening,
   throwingId,
@@ -57,6 +57,7 @@ function ThumbCard({
   onAskThrow,
 }: {
   record: SavedPicture;
+  index: number;
   throwMode: boolean;
   opening: boolean;
   throwingId: string | null;
@@ -72,6 +73,10 @@ function ThumbCard({
   }, [record.thumb]);
   const tilt = tiltFor(record.id);
   return (
+    <div className="hang" style={{ "--i": index } as CSSProperties}>
+      <svg className="rope" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 2Q50 26 100 2" />
+      </svg>
     <button
       type="button"
       className={`pic-card${opening ? " growing" : ""}${throwingId === record.id ? " thrown" : ""}`}
@@ -82,7 +87,9 @@ function ThumbCard({
     >
       {url ? <img className="pic-thumb" src={url} alt="" draggable={false} /> : <span className="pic-placeholder" />}
       {throwMode && <img className="pic-cross" src="/icons/274C.svg" alt="" draggable={false} />}
+      <i className="peg" />
     </button>
+    </div>
   );
 }
 
@@ -205,14 +212,15 @@ export function Gallery() {
         </div>
       ) : (
         <div className={`gallery-grid${throwMode ? " throw-mode" : ""}`}>
-          {records.map((r) => (
+          {records.map((r, i) => (
             <ThumbCard
               key={r.id}
+              index={i}
               record={r}
               throwMode={throwMode}
               opening={openingId === r.id}
               throwingId={throwingId}
-              label={pt("savedCount", lang)}
+              label={`${PHRASES.gallery[lang]} ${i + 1}`}
               onOpen={(rec) => void openSaved(rec)}
               onAskThrow={(rec) => {
                 setAskDelete(rec);

@@ -11,6 +11,8 @@ export type BrushKind = "crayon" | "marker" | "rainbow" | "stars";
 export type Layers = { paint: HTMLCanvasElement; lines: HTMLCanvasElement; live: HTMLCanvasElement };
 /** Same arguments as fillRegion. May answer later, for example from a worker. */
 export type RunFill = (...job: Required<Parameters<typeof fillRegion>>) => Promise<Uint8Array | null> | Uint8Array | null;
+/** What a finished fill replaced, and where the finger was (page pixels). For the spreading-paint effect. */
+export type FillPatch = { x: number; y: number; before: ImageData; atX: number; atY: number };
 type Patch = { layer: "paint" | "lines"; x: number; y: number; before: ImageData }[];
 type Box = { x0: number; y0: number; x1: number; y1: number };
 
@@ -39,6 +41,9 @@ export class PaintEngine {
   onChange: () => void = () => {};
   /** Fired with viewport coordinates. "fill" fires at once, before the area is calculated, so the splash feels instant. */
   onEffect: (kind: "fill" | "sticker" | "blocked", clientX: number, clientY: number) => void = () => {};
+
+  /** Fired right after a fill is on the page. */
+  onFilled: (patch: FillPatch) => void = () => {};
 
   private ctx: Record<keyof Layers, CanvasRenderingContext2D>;
   private points: [number, number, number][] = [];
@@ -234,6 +239,8 @@ export class PaintEngine {
     if (!n || n > this.maxFillShare * w * h) return this.onEffect("blocked", clientX, clientY);
     this.remember({ x0, y0, x1, y1 }, ["paint"]);
     this.ctx.paint.putImageData(paint, 0, 0);
+    const last = this.undoStack.at(-1)?.[0];
+    if (last) this.onFilled({ x: last.x, y: last.y, before: last.before, atX: x, atY: y });
     this.onChange();
   }
 

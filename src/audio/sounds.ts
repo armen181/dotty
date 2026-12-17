@@ -180,6 +180,21 @@ export const playHooray = () =>
     [523.25, 659.25, 783.99].forEach((f) => tone(c, "triangle", f, f, 600, 0.36, 0.22));
   });
 
+/** Dotty giggles: quick high chirps, a little different every time. */
+export const playGiggle = () =>
+  run((c) => {
+    const base = 620 + Math.random() * 160;
+    for (let i = 0; i < 4; i++) tone(c, "triangle", base * (1 + i * 0.06), base * 1.45, 70, i * 0.085, 0.4);
+  });
+
+/** A resident of the home screen hops. Each has its own note, so together they make a tune. */
+export const playHop = (index: number) =>
+  run((c) => {
+    const f = CRAYON_NOTES[(index * 2 + 3) % CRAYON_NOTES.length];
+    tone(c, "sine", f, f * 1.8, 110, 0, 0.5);
+    tone(c, "triangle", f * 1.5, f * 1.5, 160, 0.2, 0.35);
+  });
+
 /** S12 beep. */
 export const playBeep = () => run((c) => tone(c, "sine", 880, 880, 90, 0, 0.4));
 

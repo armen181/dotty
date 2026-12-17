@@ -103,10 +103,22 @@ export async function paintPixelCount(page) {
   });
 }
 
+/**
+ * Where an element rests, whatever its animation is doing at this moment. Takes the effects off for one measurement and
+ * puts every animation back to the same moment, so nothing restarts.
+ */
 export async function boxOf(locator) {
-  const b = await locator.boundingBox();
-  if (!b) throw new Error("element has no bounding box");
-  return b;
+  return locator.evaluate((el) => {
+    const running = document.getAnimations().map((a) => ({ a, effect: a.effect, time: a.currentTime, paused: a.playState === "paused" }));
+    for (const r of running) r.a.effect = null;
+    const { x, y, width, height } = el.getBoundingClientRect();
+    for (const r of running) {
+      r.a.effect = r.effect;
+      r.a.currentTime = r.time;
+      if (!r.paused && r.a.playState === "paused") r.a.play();
+    }
+    return { x, y, width, height };
+  });
 }
 
 export function near(actual, expected, tol, label) {

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /** URL switches for development: `?sim=1` uses the simulated printer, `?lang=hy` forces a language. */
 const params = () => new URLSearchParams(location.search);
@@ -22,6 +22,18 @@ export const isIOSNonSafari = (): boolean =>
 export function requestAppFullscreen(): void {
   if (!isAndroid() || document.fullscreenElement) return;
   void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
+}
+
+/** Re-renders when a media query starts or stops matching. */
+export function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const list = matchMedia(query);
+      list.addEventListener("change", changed);
+      return () => list.removeEventListener("change", changed);
+    },
+    () => matchMedia(query).matches,
+  );
 }
 
 /** Keep the screen awake while `active` (Draw, Printing), re-asking after returning from the background. */

@@ -382,11 +382,11 @@ try {
       // Home visible titles.
       await page.locator(".parents-top .btn").click();
       await page.locator(".screen.home").waitFor();
-      const titles = await page.locator(".home .card span").allTextContents();
+      const titles = await page.locator(".home .card .word > .sr-only").allTextContents();
       assert.deepEqual(titles, [expected[lang].draw, expected[lang].colour, expected[lang].camera], `${lang} home titles`);
       for (const card of await page.locator(".home .card").all()) {
         const fit = await card.evaluate((el) => {
-          const span = el.querySelector("span");
+          const span = el.querySelector(".word");
           const r = el.getBoundingClientRect();
           const s = span.getBoundingClientRect();
           return {

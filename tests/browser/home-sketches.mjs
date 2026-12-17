@@ -34,26 +34,32 @@ try {
       gear: { x: 12, y: 8, width: 56, height: 56 },
       dotty: { x: 344, y: 8, width: 56, height: 56 },
       pics: { x: 278, y: 8, width: 56, height: 56 },
-      draw: { x: 12, y: 78, width: 388, height: 261 },
-      colour: { x: 12, y: 355, width: 388, height: 261 },
-      camera: { x: 12, y: 632, width: 388, height: 261 },
+      hero: { x: 117, y: 200, width: 178, height: 196 },
+      draw: { x: 12, y: 397, width: 388, height: 157 },
+      colour: { x: 12, y: 568, width: 388, height: 157 },
+      camera: { x: 12, y: 740, width: 388, height: 157 },
     },
     {
       size: [390, 664],
       gear: { x: 12, y: 8, width: 56, height: 56 },
-      draw: { x: 12, y: 78, width: 366, height: 177 },
+      hero: { x: 117, y: 126, width: 156, height: 172 },
+      draw: { x: 12, y: 301, width: 366, height: 106 },
+      colour: { x: 12, y: 421, width: 366, height: 106 },
+      camera: { x: 12, y: 540, width: 366, height: 106 },
     },
     {
       size: [844, 340],
-      draw: { x: 12, y: 78, width: 263, height: 240 },
-      colour: { x: 291, y: 78, width: 263, height: 240 },
-      camera: { x: 569, y: 78, width: 263, height: 240 },
+      hero: { x: 350, y: 4, width: 145, height: 159 },
+      draw: { x: 12, y: 169, width: 264, height: 153 },
+      colour: { x: 290, y: 169, width: 264, height: 153 },
+      camera: { x: 568, y: 169, width: 264, height: 153 },
     },
     {
       size: [1180, 746],
-      draw: { x: 20, y: 106, width: 369, height: 618 },
-      colour: { x: 405, y: 106, width: 369, height: 618 },
-      camera: { x: 790, y: 106, width: 369, height: 618 },
+      hero: { x: 458, y: 95, width: 264, height: 291 },
+      draw: { x: 20, y: 387, width: 371, height: 341 },
+      colour: { x: 405, y: 387, width: 371, height: 341 },
+      camera: { x: 789, y: 387, width: 371, height: 341 },
     },
   ];
   for (const l of homeLayouts) {
@@ -63,6 +69,7 @@ try {
     if (l.gear) near(await boxOf(page.getByRole("button", { name: "For grown-ups" })), l.gear, 4, "gear");
     if (l.dotty) near(await boxOf(page.getByRole("button", { name: "Dotty" })), l.dotty, 4, "dotty");
     if (l.pics) near(await boxOf(page.getByRole("button", { name: "My pictures" })), l.pics, 4, "pics");
+    near(await boxOf(page.locator(".hero")), l.hero, 4, "big Dotty");
     near(await boxOf(page.getByRole("button", { name: "Draw", exact: true })), l.draw, 4, "Draw card");
     if (l.colour) near(await boxOf(page.getByRole("button", { name: "Colour in" })), l.colour, 4, "Colour card");
     if (l.camera) near(await boxOf(page.getByRole("button", { name: "Camera" })), l.camera, 4, "Camera card");

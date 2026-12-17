@@ -1,41 +1,54 @@
 import { useEffect, useMemo, useState } from "react";
-import { INKS } from "../core/inks.ts";
+import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
 import { speak } from "../audio/voice.ts";
 import { go } from "../app/nav.ts";
-import { createPicture } from "../app/picture.ts";
 import {
   loadSketches,
   orderedCategories,
-  placeSketch,
+  CATEGORY_LOOK,
+  openSketch,
+  sketchUrl,
   type Category,
   type Sketch,
 } from "../app/sketches.ts";
 import { useApp } from "../app/store.ts";
+import { colouredSketches } from "../storage/pictures.ts";
 import { Btn } from "../ui/Btn.tsx";
 
 export function Sketches() {
-  const setPicture = useApp((s) => s.setPicture);
   const lang = useApp((s) => s.lang);
   const categories = useMemo(() => orderedCategories(), []);
   const [sketches, setSketches] = useState<Sketch[] | null>(null);
   const [category, setCategory] = useState<Category>(categories[0]);
   const [opening, setOpening] = useState(false);
 
+  /** Sketches this child has already coloured, shown in the child's own colours. */
+  const [own, setOwn] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    let urls: string[] = [];
+    let alive = true;
+    void colouredSketches().then((blobs) => {
+      if (!alive) return;
+      const map = new Map([...blobs].map(([id, blob]) => [id, URL.createObjectURL(blob)]));
+      urls = [...map.values()];
+      setOwn(map);
+    });
+    return () => {
+      alive = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
+
   useEffect(() => {
     void loadSketches().then(setSketches);
   }, []);
 
-  const openSketch = async (sketch: Sketch) => {
+  const open = async (sketch: Sketch) => {
     if (opening) return;
     setOpening(true);
     try {
-      const picture = createPicture(useApp.getState().label);
-      await placeSketch(picture.lines, sketch);
-      picture.engine.ink = INKS[2];
-      picture.engine.tool = "fill";
-      setPicture(picture);
-      go("draw");
+      await openSketch(sketch);
     } finally {
       setOpening(false);
     }
@@ -45,7 +58,7 @@ export function Sketches() {
     const list = (sketches ?? []).filter((s) => s.category === category);
     if (!list.length) return;
     speak("surprise", lang);
-    void openSketch(list[Math.floor(Math.random() * list.length)]);
+    void open(list[Math.floor(Math.random() * list.length)]);
   };
 
   const list = (sketches ?? []).filter((s) => s.category === category);
@@ -56,7 +69,8 @@ export function Sketches() {
         <Btn icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
         <div className="cat-row" role="tablist" aria-label={PHRASES.colourIn[lang]}>
           {categories.map((c) => {
-            const first = sketches?.find((s) => s.category === c);
+            const all = sketches?.filter((s) => s.category === c) ?? [];
+            const done = all.filter((s) => own.has(s.id)).length;
             return (
               <button
                 key={c}
@@ -66,12 +80,18 @@ export function Sketches() {
                 aria-label={PHRASES[c][lang]}
                 data-category={c}
                 className={`cat${category === c ? " on" : ""}`}
+                style={{ "--c": CATEGORY_LOOK[c].colour } as CSSProperties}
                 onClick={() => {
                   setCategory(c);
                   speak(c, lang);
                 }}
               >
-                {first ? <img src={`/sketches/${first.file}`} alt="" draggable={false} /> : null}
+                <img src={`/world/${CATEGORY_LOOK[c].icon}.svg`} alt="" draggable={false} />
+                {done > 0 && (
+                  <span className="cat-done" aria-hidden="true">
+                    <i style={{ width: `${(done / all.length) * 100}%` }} />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -86,13 +106,21 @@ export function Sketches() {
           <button
             key={s.id}
             type="button"
-            className="sketch-tile"
+            className={`sketch-tile${own.has(s.id) ? " done" : ""}`}
+            style={{ "--i": i } as CSSProperties}
             aria-label={`${PHRASES[category][lang]} ${i + 1}`}
             data-sketch={s.id}
             disabled={opening}
-            onClick={() => void openSketch(s)}
+            onClick={() => void open(s)}
           >
-            <img src={`/sketches/${s.file}`} alt="" draggable={false} />
+            {own.has(s.id) ? (
+              <>
+                <img className="own" src={own.get(s.id)} alt="" draggable={false} />
+                <img className="medal" src="/icons/2B50.svg" alt="" draggable={false} />
+              </>
+            ) : (
+              <img src={sketchUrl(s.file)} alt="" draggable={false} />
+            )}
           </button>
         ))}
       </div>
