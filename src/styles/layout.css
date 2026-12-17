@@ -103,7 +103,10 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .label.round{border-radius:50%}
 .label canvas.preview-colors{image-rendering:auto}
 .label-hit{position:absolute;inset:0;z-index:3;border-radius:inherit;cursor:pointer}
-.sparkle{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 0 2px #FFF3B0,0 0 18px 5px #fff;pointer-events:none;z-index:4}
+.sparkle{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 0 1px #D9A400,0 0 14px 4px #FFF3B0;pointer-events:none;z-index:4}
+.sparkle::before,.sparkle::after{content:"✦";position:absolute;left:50%;transform:translateX(-50%);font-size:20px;line-height:1;color:#FFD21F;text-shadow:0 0 2px #2B2440}
+.sparkle::before{top:6%}
+.sparkle::after{bottom:6%}
 .copy-sign{font-size:34px;line-height:1;font-weight:900}
 .copy-count{display:flex;align-items:center;gap:8px;min-width:64px;justify-content:center}
 .copy-stickers{display:inline-flex;gap:3px}
@@ -316,7 +319,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 }
 /* phase 9 joy */
 .screen-swap{position:fixed;inset:0}
-.screen-wipe{position:fixed;inset:0;z-index:75;pointer-events:none}
+.screen-wipe{position:fixed;inset:0;width:100%;height:100%;z-index:75;pointer-events:none}
 .btn,.card,.big,.parent-btn,.shutter,.gate-key,.size-choice,.stamp-choice,.crayon,.pic-card,.confirm-btn{transition:transform 180ms var(--spring),box-shadow 180ms var(--spring),border-color 120ms ease,background 120ms ease}
 .btn:active,.card:active,.big:active,.parent-btn:active,.shutter:active,.gate-key:active,.size-choice:active,.stamp-choice:active,.confirm-btn:active{transform:translateY(5px)}
 .btn:active,.size-choice:active,.stamp-choice:active{box-shadow:0 1px 0 var(--d,#c9c2dd)}

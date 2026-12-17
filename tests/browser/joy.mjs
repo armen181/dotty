@@ -157,10 +157,10 @@ try {
     assert.equal(await page.locator(".screen-wipe .wipe-circle").count(), 1, "screen wipe circle animates");
     const wipeAnim = await page.locator(".wipe-circle").evaluate((el) => getComputedStyle(el).animationName);
     assert.ok(wipeAnim.includes("wipe-circle"), `wipe circle animation (${wipeAnim})`);
-    await page.waitForTimeout(750);
+    await page.waitForTimeout(1050);
     assert.equal(await page.locator(".sparkle").count(), 1, "magic wipe sparkle line visible");
     await page.screenshot({ path: join(screenshotDir(), "phase9-preview-wipe.png") });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(700);
     const clip = await page.locator(".preview-dots").evaluate((el) => el.style.clipPath);
     assert.ok(clip.includes("0%") && !clip.includes("100%"), "magic wipe completes");
     const spoken = await page.evaluate(() => [...window.__spoken]);
