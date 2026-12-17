@@ -14,7 +14,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["web-bluetooth", "node", "vite/client"]
+    "types": ["web-bluetooth", "w3c-web-serial", "node", "vite/client"]
   },
   "include": ["src", "tests"]
 }

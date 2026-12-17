@@ -61,6 +61,7 @@ export const PHRASES = {
   surprise: { en: "Surprise!", hy: "Անակնկալ", ru: "Сюрприз!", de: "Überraschung!" },
   letters: { en: "Letters", hy: "Տառեր", ru: "Буквы", de: "Buchstaben" },
   numbers: { en: "Numbers", hy: "Թվեր", ru: "Цифры", de: "Zahlen" },
+  thickness: { en: "Line thickness", hy: "Գծի հաստություն", ru: "Толщина линии", de: "Strichstärke" },
   small: { en: "Small", hy: "Փոքր", ru: "Маленький", de: "Klein" },
   medium: { en: "Medium", hy: "Միջին", ru: "Средний", de: "Mittel" },
   large: { en: "Big", hy: "Մեծ", ru: "Большой", de: "Groß" },

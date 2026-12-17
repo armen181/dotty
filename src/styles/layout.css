@@ -64,6 +64,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .big-controls .float{--btn:64px;position:absolute;bottom:calc(12px + var(--safe-b));pointer-events:auto;opacity:.9;transition:opacity .15s}
 .draw.drawing .big-controls .float{opacity:.25;pointer-events:none}
 .big-controls .float.left{left:calc(12px + var(--safe-l))}
+.big-controls .float.size{--btn:56px;left:calc(84px + var(--safe-l));bottom:calc(16px + var(--safe-b))}
 .big-controls .float.center{left:calc(50% - 32px)}
 .big-controls .float.right{right:calc(12px + var(--safe-r))}
 .btn .big-paper-icon{width:calc(var(--btn) - 18px);height:calc(var(--btn) - 18px);display:block}

@@ -4,6 +4,8 @@ import {
   PrinterService,
   bluetoothLink,
   bluetoothSupported,
+  serialLink,
+  serialSupported,
 } from "../core/printerService.ts";
 import { simulatedLink, type SimulatedB1Client } from "../core/simulatedPrinter.ts";
 
@@ -15,7 +17,7 @@ declare global {
 
 const search = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 const sim = search.has("sim");
-const link = sim ? simulatedLink() : bluetoothSupported() ? bluetoothLink() : undefined;
+const link = sim ? simulatedLink() : bluetoothSupported() ? bluetoothLink() : serialSupported() ? serialLink() : undefined;
 
 if (sim && link && "client" in link) {
   const client = link.client as SimulatedB1Client;

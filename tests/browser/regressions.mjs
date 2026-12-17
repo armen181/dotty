@@ -1,4 +1,4 @@
-// One check per bug found in the audit of 17 December 2026. Real touch events, real browser rules.
+// One check per bug found in the audit of 17 December 2026 or reported later. Real touch events, real browser rules.
 import assert from "node:assert/strict";
 import { boxOf, launchBrowser, startPreview } from "./helpers.mjs";
 
@@ -259,9 +259,11 @@ await check("a round label gives a round page", async () => {
   assert.deepEqual(hit, { corner: false, middle: true });
 });
 
-await check("without Bluetooth the sheet explains itself and can save the picture", async () => {
+await check("without any way to print the sheet explains itself and can save the picture", async () => {
   const { context, page, cdp } = await open({
-    init: () => Object.defineProperty(Navigator.prototype, "bluetooth", { get: () => undefined }),
+    init: () => {
+      for (const way of ["bluetooth", "serial"]) Object.defineProperty(Navigator.prototype, way, { get: () => undefined });
+    },
   });
   await openDraw(page, cdp);
   await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
@@ -338,6 +340,99 @@ await check("the category row shows that there is more to scroll to", async () =
     );
     await context.close();
     assert.ok(cut.length === 1 && cut[0] > 0.25 && cut[0] < 0.8, `${width}px: cut button shows ${cut}`);
+  }
+});
+
+/** Chrome on Linux: no web Bluetooth, but a printer paired in the system settings is a serial port. */
+function linuxWithPairedB1() {
+  // Recorded from a real B1, as in src/core/simulatedPrinter.ts.
+  const answers = {
+    "c1:01": "5555c20103c0aaaa",
+    "a5:01": "5555b5103030032000c80000000f010204019800dfaaaa",
+    "40:08": "5555480210005aaaaa",
+    "40:0b": "55554b0a473332373037313138353aaaaa",
+    "40:0d": "55554d06270307176e8293aaaa",
+    "40:0a": "55554a01044faaaa",
+    "40:07": "555547010147aaaa",
+    "40:03": "555543010143aaaa",
+    "40:0c": "55554c02050a41aaaa",
+    "40:09": "55554902051658aaaa",
+    "dc:03": "5555de0a050a051601800202010048aaaa",
+    "dc:04": "5555d9092041044d0000010000f9aaaa",
+    "1a:01": "55551b27881d7e4fd997000008313032363232363010505a314732323133323230303432303501140099013daaaa",
+  };
+  window.lists = 0;
+  const port = Object.assign(new EventTarget(), {
+    readable: null,
+    writable: null,
+    getInfo: () => ({ bluetoothServiceClassId: "00001101-0000-1000-8000-00805f9b34fb" }),
+    async open() {
+      let out;
+      port.readable = new ReadableStream({ start: (c) => void (out = c) });
+      port.writable = new WritableStream({
+        write(chunk) {
+          const p = chunk[0] === 3 ? chunk.slice(1) : chunk;
+          const hex = (n) => n.toString(16).padStart(2, "0");
+          const known = answers[`${hex(p[2])}:${hex(p[4])}`] ?? "555500010100aaaa";
+          out.enqueue(Uint8Array.from(known.match(/../g), (b) => parseInt(b, 16)));
+        },
+      });
+    },
+    close: async () => void (port.readable = port.writable = null),
+  });
+  Object.defineProperty(Navigator.prototype, "bluetooth", { get: () => undefined });
+  Object.defineProperty(Navigator.prototype, "serial", {
+    get: () => ({ requestPort: async () => (window.lists++, port), getPorts: async () => [] }),
+  });
+}
+
+await check("a computer without web Bluetooth reaches the paired printer through its serial port", async () => {
+  const { context, page, cdp } = await open({ init: linuxWithPairedB1, width: 1280, height: 800 });
+  await tap(cdp, page.getByRole("button", { name: "Dotty", exact: true }));
+  const sheet = page.locator(".connect-sheet");
+  await sheet.waitFor();
+  await sleep(500);
+  await tap(cdp, sheet.getByRole("button", { name: "The printer is not in the list" }));
+  const help = await sheet.locator(".connect-help").innerText();
+  await tap(cdp, sheet.locator('[data-action="connect"]'));
+  await sheet.locator(".label-question").waitFor();
+  const lists = await page.evaluate(() => window.lists);
+  await context.close();
+  assert.equal(lists, 1);
+  assert.ok(help.includes("Bluetooth settings"), "says to pair the printer in the computer's settings first");
+  assert.ok(!help.includes("Show all"), "no button that does nothing here");
+});
+
+await check("one visible button changes the line from medium to thick to thin", async () => {
+  for (const [width, height] of [[360, 600], [390, 664], [412, 915], [844, 340], [820, 1106], [1180, 746], [1024, 520]]) {
+    const { context, page, cdp } = await open({ width, height });
+    await openDraw(page, cdp);
+    const button = page.locator(".tools .t-size");
+    const widths = [];
+    for (const y of [0.2, 0.5, 0.8]) {
+      await stroke(page, cdp, [0.2, y], [0.8, y]);
+      widths.push(await page.evaluate((at) => {
+        const c = document.querySelector('canvas[data-layer="paint"]');
+        const d = c.getContext("2d").getImageData(c.width / 2, (at - 0.15) * c.height, 1, c.height * 0.3).data;
+        return d.filter((v, i) => i % 4 === 3 && v > 0).length;
+      }, y));
+      await tap(cdp, button);
+      await sleep(150);
+    }
+    const tools = [];
+    for (const b of await page.locator(".tools .btn").all()) tools.push(await boxOf(b));
+    const page_ = await boxOf(page.locator(".draw .sheet"));
+    await context.close();
+    const [medium, thick, thin] = widths;
+    assert.ok(thin > 0 && medium > thin * 1.4 && thick > medium * 1.4, `${width}px: line widths ${widths}`);
+    assert.equal(tools.length, 6);
+    const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+    tools.forEach((a, i) => {
+      assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.width <= width && a.y + a.height <= height, `${width}px: tool ${i} on the screen`);
+      assert.ok(a.width >= (width < 380 ? 52 : 55.5) && a.height >= (width < 380 ? 52 : 55.5), `${width}px: tool ${i} is ${a.width} x ${a.height}`);
+      assert.ok(apart(a, page_), `${width}px: tool ${i} beside the paper`);
+      tools.slice(i + 1).forEach((b) => assert.ok(apart(a, b), `${width}px: tools do not overlap`));
+    });
   }
 });
 

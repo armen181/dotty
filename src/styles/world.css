@@ -204,6 +204,14 @@
 @keyframes crayon-dance{0%,100%{transform:translateY(-10px) rotate(-3deg)}50%{transform:translateY(-12px) rotate(3deg)}}
 
 .t-brush{--c:#FF9FCB;--d:#D9609A}.t-fill{--c:#8ADBFF;--d:#3F9FD3}.t-stamp{--c:#FFE06B;--d:#D9A400}.t-eraser{--c:#8FEBC0;--d:#34A877}.t-big{--c:#fff;--d:#C9C2DD}
+.t-size{--c:#fff;--d:#C9C2DD}
+.line-icon{width:86%;height:86%;animation:line-stretch 320ms var(--spring)}
+@keyframes line-stretch{0%{transform:scale(.6,1.25)}100%{transform:none}}
+/* Six tools in a row: smaller on phones, but never under 56 px, except on phones narrower than 380 px */
+@media (orientation:portrait) and (max-width:599px){.tools{--btn:clamp(53px,calc((100vw - 2*var(--pad) - 30px)/6),64px);align-items:center;min-height:64px}}
+@media (orientation:portrait) and (max-width:379px){.tools{min-height:60px;margin:0 -6px}}
+@media (orientation:portrait) and (min-width:600px){.tools{gap:min(28px,calc((100vw - 2*var(--pad) - 504px)/5))}}
+@media (orientation:landscape) and (min-height:500px){.tools{--btn:clamp(56px,calc((100dvh - 150px)/6 - 8px),84px);align-items:center}}
 .tools .btn.on{background:#fff;border-color:var(--ink);animation:tool-pick 420ms var(--spring)}
 .tools .btn.on img{animation:tool-alive 1.8s ease-in-out infinite}
 @keyframes tool-pick{0%{transform:translateY(0) scale(1.1,.8)}45%{transform:translateY(-12px) rotate(9deg)}100%{transform:translateY(-4px)}}
@@ -225,7 +233,7 @@
 @keyframes peek-no{20%,60%{transform:rotate(-9deg)}40%,80%{transform:rotate(9deg)}}
 @media (max-width:379px) and (orientation:portrait){.companion{width:80px;margin-left:-40px}}
 @media (orientation:portrait) and (min-width:600px),(orientation:landscape) and (min-height:500px){.companion{width:138px;margin-left:-69px;bottom:calc(100% - 52px)}}
-@media (orientation:landscape) and (max-height:499px){.companion{left:calc(73px + var(--safe-l));bottom:calc(6px + var(--safe-b));width:56px;margin:0}.companion .arms-down .arm-l{transform:rotate(-8deg)}.companion .arms-down .arm-r{transform:rotate(8deg)}}
+@media (orientation:landscape) and (max-height:499px){.draw .btn.go{width:106px}.companion{left:auto;right:calc(var(--pad) + 110px + var(--safe-r));top:calc(8px + var(--safe-t));bottom:auto;width:50px;margin:0}.companion .arms-down .arm-l{transform:rotate(-8deg)}.companion .arms-down .arm-r{transform:rotate(8deg)}}
 
 /* one sliding row of crayons on low phones: the row clips its top, so the dozing ones sink and the chosen one stands */
 @media (orientation:portrait) and (max-width:599px) and (max-height:719px){

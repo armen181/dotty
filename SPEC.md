@@ -99,6 +99,9 @@ The printer reports battery, lid state, the roll's barcode and how many labels a
 | Feature | Android Chrome | iPhone Safari | iPad Safari |
 |---|---|---|---|
 | Web Bluetooth | yes | only with beacio, iOS 18+ | only with beacio, iPadOS 18+ |
+| Web Serial | not needed | no | no |
+
+**Computers.** Chrome on Windows, macOS and ChromeOS has Web Bluetooth. **Chrome on Linux does not** (only behind a flag), but it has Web Serial: a printer paired in the computer's own Bluetooth settings, or on a USB cable, is a serial port there. niim.blue uses the same way. So the app uses `serialLink()` wherever Web Bluetooth is missing and Web Serial exists.
 | Full screen for web pages | yes | **no** | yes, but with a permanent overlay button, and swiping down exits it. Do not use. |
 | Reconnect after page reload without the chooser | behind a flag | not confirmed | not confirmed |
 | Vibration | yes | no | no |
@@ -115,7 +118,7 @@ Safari also deletes a site's stored data after about 7 days of browser use witho
 
 ### 2.4 Children
 
-- Nielsen Norman Group recommends touch targets of about 2 x 2 cm for young children. Five tools cannot fit a phone at that size. Compromise: main choices are huge, tools are at least 56 px (about 9 mm), and never more than 5 tools are visible.
+- Nielsen Norman Group recommends touch targets of about 2 x 2 cm for young children. Five tools cannot fit a phone at that size. Compromise: main choices are huge, tools are at least 56 px (about 9 mm), and never more than 6 tools are visible. Phones narrower than 380 px get 53 px tools, because six do not fit otherwise.
 - Tap, swipe and drag are easy. Pinch, double-tap, long-press and two-finger gestures are not. **Do not use them for children.** (Holding the gear is for adults on purpose.)
 - Do not require exact dropping of dragged things.
 - Most children under 6 cannot read. Use icons, voice and movement.
@@ -406,7 +409,7 @@ The first tap on this screen also unlocks sound, and on Android enters full scre
 | +-----------------------+ |     sideways tablet: tools in one column on the
 |  o   o   o   o   o   o    |     left, crayons in two columns on the right,
 |  o   o   o   o   o   o    |     home/undo and PRINT in a bar on top
-| [br] [fill][st] [er] [big]|
+|[br][fill][st][er][line][big]|
 +---------------------------+
 ```
 
@@ -414,10 +417,10 @@ Measured positions:
 
 | Screen | Page | Crayons | Tools | Print button |
 |---|---|---|---|---|
-| Android phone 412 x 915 | 12, 82, 388 x 621 | 2 rows of 6, from y 713, 56 high | from y 843, 64 x 64 | 294, 12, 106 x 56 |
-| iPhone in Safari 390 x 664 | 59, 82, 271 x 434 | 1 sliding row, y 526 | y 592 | 272, 12, 106 x 56 |
-| Small phone 360 x 560 | 76, 82, 209 x 334 | 1 sliding row, y 426 | y 492, 60 x 60 | 242, 12, 106 x 56 |
-| Sideways phone 844 x 340 | 141, 8, 518 x 324 | 3 columns, from x 668 | 2 columns, from x 12, 56 x 56 | 668, 8, 164 x 56 |
+| Android phone 412 x 915 | 12, 82, 388 x 621 | 2 rows of 6, from y 713, 56 high | from y 843, 60 x 60 | 294, 12, 106 x 56 |
+| iPhone in Safari 390 x 664 | 59, 82, 271 x 434 | 1 sliding row, y 526 | y 592, 56 x 56 | 272, 12, 106 x 56 |
+| Small phone 360 x 560 | 76, 82, 209 x 334 | 1 sliding row, y 426 | y 492, 53 x 53 | 242, 12, 106 x 56 |
+| Sideways phone 844 x 340 | 141, 8, 518 x 324 | 3 columns, from x 668 | 2 columns, from x 12, 56 x 56 | 726, 8, 106 x 56; Dotty stands left of it |
 | Sideways tablet 1180 x 746 | 120, 153, 864 x 540 | 2 columns, from x 1000 | 1 column, x 20, 84 x 84 | 1000, 8, 160 x 84 |
 | Upright tablet 820 x 1106 | 162, 112, 496 x 794 | 1 row of 12, y 922 | y 1014, 84 x 84 | 640, 10, 160 x 84 |
 
@@ -434,10 +437,11 @@ Elements:
 | Fill | selects, speaks its name |
 | Stamps | selects and opens the stamp tray (7.3) |
 | Eraser | selects. Second tap: same three sizes. |
+| Line thickness | always visible: a wavy line in the current crayon colour, as thick as the line will be. Each tap: medium, thick, thin, medium again. The same size is used by the brush, eraser and stamps. If the paint bucket was active, switches to the brush. |
 | Big paper | see below |
 | Crayon | selects. If the eraser was active, switches back to the last brush. |
 
-**Big paper (full-screen drawing).** Bars slide out and the page grows to fill the screen. Keep 12 px free at the left and right edge. On a 390 x 664 iPhone, the page grows from 271 x 434 to 366 x 586, about 1.8 times the area. Three 64 px buttons stay, floating over the corners at 90 % opacity: current crayon (bottom left, opens a 4 x 3 crayon sheet), undo (bottom centre), leave big paper (bottom right). They fade to 25 % while a finger is drawing and ignore touches during a stroke.
+**Big paper (full-screen drawing).** Bars slide out and the page grows to fill the screen. Keep 12 px free at the left and right edge. On a 390 x 664 iPhone, the page grows from 271 x 434 to 366 x 586, about 1.8 times the area. Four buttons stay, floating over the corners at 90 % opacity: current crayon (64 px, bottom left, opens a 4 x 3 crayon sheet), line thickness (56 px, next to it), undo (64 px, bottom centre), leave big paper (64 px, bottom right). They fade to 25 % while a finger is drawing and ignore touches during a stroke.
 
 Autosave: 1.5 s after the last change, when leaving the screen, and on `visibilitychange` to hidden.
 
@@ -653,7 +657,7 @@ Why each extra step is there:
 ### 11.1 Service
 
 ```ts
-const link = params.has("sim") ? simulatedLink() : bluetoothSupported() ? bluetoothLink() : undefined;
+const link = params.has("sim") ? simulatedLink() : bluetoothSupported() ? bluetoothLink() : serialSupported() ? serialLink() : undefined;
 export const printer = new PrinterService(link);       // one instance for the whole app
 useSyncExternalStore(printer.subscribe, printer.getState);
 await printer.connect();                               // call directly in the tap handler, nothing awaited before it
@@ -677,7 +681,7 @@ Rises from the bottom, 70 % of the screen. Dotty asleep on top, voice `connect`.
 
 This sheet is **not** behind the parent gate. Within one visit, reconnecting needs no list. After the page is reloaded, the browser asks again. On the first tap on home, call `printer.restore()`: it reconnects by itself in browsers that allow it and does nothing elsewhere.
 
-Help link for parents, small: "The printer is not in the list". It explains: switch it on, close the NIIMBOT app on all phones (only one can be connected), allow Bluetooth for the browser, and move closer. It also offers "Show all Bluetooth devices", which calls `connect(true)`.
+Help link for parents, small: "The printer is not in the list". It explains: switch it on, close the NIIMBOT app on all phones (only one can be connected), allow Bluetooth for the browser, and move closer. It also offers "Show all Bluetooth devices", which calls `connect(true)`. Over a serial port (`printer.bySerial`), "allow Bluetooth" becomes "first pair the printer in this computer's Bluetooth settings, or connect it with a USB cable", and the show-all button is left out: the browser's port list has no filter anyway.
 
 ### 11.3 iPhone and iPad
 

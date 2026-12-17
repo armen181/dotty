@@ -7,7 +7,7 @@ look, and print it as a sticker on a NIIMBOT B1 or B21 over Bluetooth.
 
 **Open it: https://armen181.github.io/dotty/** (try printing without a printer: https://armen181.github.io/dotty/?sim=1)
 
-- Printing needs Chrome on Android or a computer. On iPhone and iPad it needs Safari with the beacio extension.
+- Printing needs Chrome on Android or a computer. On Linux, pair the printer in the system's Bluetooth settings first. On iPhone and iPad it needs Safari with the beacio extension.
 - Drawings stay on the device. There are no accounts, no tracking and no ads.
 - Armenian, English, Russian and German.
 

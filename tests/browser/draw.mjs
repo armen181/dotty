@@ -26,7 +26,7 @@ try {
       crayons: { y: 713 },
       crayon: { height: 56 },
       tools: { y: 843 },
-      toolBtn: { width: 64, height: 64 },
+      toolBtn: { width: 60, height: 60 },
     },
     {
       name: "iPhone 390x664",
@@ -36,7 +36,7 @@ try {
       crayons: { y: 526 },
       crayon: { height: 56 },
       tools: { y: 592 },
-      toolBtn: { width: 64, height: 64 },
+      toolBtn: { width: 56, height: 56 },
     },
     {
       name: "Small phone 360x560",
@@ -46,13 +46,13 @@ try {
       crayons: { y: 426 },
       crayon: { height: 56 },
       tools: { y: 492 },
-      toolBtn: { width: 60, height: 60 },
+      toolBtn: { width: 53, height: 53 },
     },
     {
       name: "Sideways phone 844x340",
       size: [844, 340],
       page: { x: 141, y: 8, width: 518, height: 324 },
-      print: { x: 668, y: 8, width: 164, height: 56 },
+      print: { x: 726, y: 8, width: 106, height: 56 },
       crayons: { x: 668 },
       crayon: { height: 57 },
       tools: { x: 12 },
@@ -209,7 +209,7 @@ try {
     assert.ok(Math.abs(bigBox.width - 366) <= 4, `big paper width ${bigBox.width}`);
     assert.ok(Math.abs(bigBox.height - 586) <= 4, `big paper height ${bigBox.height}`);
     const floats = page.locator(".big-controls .btn");
-    assert.equal(await floats.count(), 3, "three floating buttons");
+    assert.equal(await floats.count(), 4, "four floating buttons: crayon, line thickness, undo, leave");
     const opacity = await floats.first().evaluate((el) => getComputedStyle(el).opacity);
     assert.ok(Math.abs(Number(opacity) - 0.9) < 0.02, `floating opacity ${opacity}`);
     // Current crayon opens 4 x 3 sheet.

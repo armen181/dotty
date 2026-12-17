@@ -2,6 +2,7 @@ import {
   ImageEncoder,
   LabelType,
   NiimbotBluetoothClient,
+  NiimbotSerialClient,
   PageColorType,
   PrintError,
   PrinterErrorCode,
@@ -37,7 +38,7 @@ export class PrintFailure extends Error {
   }
 }
 
-/** How to open a link. Real printer: `bluetoothLink`. Development without hardware: `simulatedLink`. */
+/** How to open a link. Real printer: `bluetoothLink` or `serialLink`. Development without hardware: `simulatedLink`. */
 export type PrinterLink = {
   client: NiimbotAbstractClient;
   /** Shows the browser's device chooser. Must run directly inside a tap handler. `showAll` drops the name filter. */
@@ -82,6 +83,38 @@ export function bluetoothLink(): PrinterLink {
     abort: () => device?.gatt?.disconnect(),
     open: () => client.connect({ authorizedDevice: device }),
     hasDevice: () => device !== undefined,
+  };
+}
+
+export const serialSupported = (): boolean =>
+  typeof window !== "undefined" && window.isSecureContext && NiimbotSerialClient.isAvailable();
+
+/**
+ * For browsers without web Bluetooth, above all Chrome on Linux. A printer paired in the computer's own Bluetooth
+ * settings, or on a USB cable, is a serial port there.
+ */
+export function serialLink(): PrinterLink {
+  const client = new NiimbotSerialClient();
+  let port: SerialPort | undefined;
+  // Ports have no id. This tells the printer from other serial devices.
+  const kind = (p: SerialPort) => JSON.stringify(p.getInfo());
+  return {
+    client,
+    async choose() {
+      port = await navigator.serial.requestPort();
+      localStorage.setItem(LAST_PRINTER, kind(port));
+    },
+    async restore() {
+      const last = localStorage.getItem(LAST_PRINTER);
+      port = (await navigator.serial.getPorts()).find((p) => kind(p) === last);
+      return port !== undefined;
+    },
+    abort: () => void client.disconnect().catch(() => {}),
+    async open() {
+      await client.connect({ authorizedPort: port });
+      return { deviceName: client.getModelMetadata()?.model }; // the library only knows the port's numbers
+    },
+    hasDevice: () => port !== undefined,
   };
 }
 
@@ -147,6 +180,10 @@ export class PrinterService {
   }
 
   getState = (): PrinterState => this.state;
+  /** The printer is reached through a serial port, so it must be paired or plugged in outside the browser first. */
+  get bySerial(): boolean {
+    return this.link?.client.getType() === "serial";
+  }
   /** True once a device has been chosen in this page visit (or restored after a reload). */
   hasDevice(): boolean {
     return !!this.link?.hasDevice();

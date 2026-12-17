@@ -239,12 +239,14 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
                     <ul>
                       <li>{pt("help1", lang)}</li>
                       <li>{pt("help2", lang)}</li>
-                      <li>{pt("help3", lang)}</li>
+                      <li>{pt(printer.bySerial ? "helpPair" : "help3", lang)}</li>
                       <li>{pt("help4", lang)}</li>
                     </ul>
-                    <button type="button" className="link-btn" onClick={() => connect(true)}>
-                      {pt("showAll", lang)}
-                    </button>
+                    {!printer.bySerial && (
+                      <button type="button" className="link-btn" onClick={() => connect(true)}>
+                        {pt("showAll", lang)}
+                      </button>
+                    )}
                   </div>
                 )}
               </>

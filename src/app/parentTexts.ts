@@ -222,6 +222,12 @@ export const PARENT_TEXTS = {
     ru: "Разрешите Bluetooth для браузера.",
     de: "Bluetooth für den Browser erlauben.",
   },
+  helpPair: {
+    en: "First pair the printer in this computer's Bluetooth settings, or connect it with a USB cable.",
+    hy: "Նախ զուգակցեք տպիչը այս համակարգչի Bluetooth-ի կարգավորումներում կամ միացրեք այն USB մալուխով։",
+    ru: "Сначала выполните сопряжение с принтером в настройках Bluetooth этого компьютера или подключите его USB-кабелем.",
+    de: "Den Drucker zuerst in den Bluetooth-Einstellungen dieses Computers koppeln oder mit einem USB-Kabel anschließen.",
+  },
   help4: {
     en: "Move closer to the printer.",
     hy: "Մոտեցի՛ր տպիչին։",

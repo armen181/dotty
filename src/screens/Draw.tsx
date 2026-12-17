@@ -17,6 +17,7 @@ import { BigPaperIcon } from "../ui/BigPaperIcon.tsx";
 import { Companion, type Cheer } from "../ui/Companion.tsx";
 import { Crayon } from "../ui/Crayon.tsx";
 import { dropStamp, revealFill } from "../ui/drawEffects.ts";
+import { LineIcon } from "../ui/LineIcon.tsx";
 import { StampTray } from "../ui/StampTray.tsx";
 
 const BRUSHES: { kind: BrushKind; icon: string; phrase: PhraseKey }[] = [
@@ -221,6 +222,17 @@ function DrawScreen({ picture }: { picture: Picture }) {
     setTray(null);
   };
 
+  /** Thin, medium, thick, thin again. It is about lines, so the paint bucket makes way for the brush. */
+  const nextSize = () => {
+    engine.size = ((engine.size + 1) % 3) as 0 | 1 | 2;
+    if (engine.tool === "fill") {
+      engine.tool = "brush";
+      engine.brush = lastBrush.current;
+    }
+    setTray(null);
+    syncEngine();
+  };
+
   const onTool = (which: "brush" | "fill" | "stamp" | "eraser") => {
     if (which === "brush") {
       speakTool("brush", lang);
@@ -380,6 +392,9 @@ function DrawScreen({ picture }: { picture: Picture }) {
         <Btn icon="1FAA3" className="t-fill" label={t("fill")} selected={tool === "fill"} onClick={() => onTool("fill")} />
         <Btn icon="2B50" className="t-stamp" label={t("stickers")} selected={tool === "sticker"} onClick={() => onTool("stamp")} />
         <Btn icon="1F9FD" className="t-eraser" label={t("eraser")} selected={tool === "eraser"} onClick={() => onTool("eraser")} />
+        <Btn className="t-size" label={`${t("thickness")}: ${t(SIZE_KEYS[size])}`} onClick={nextSize}>
+          <LineIcon size={size} color={ink.hex} />
+        </Btn>
         <Btn
           className="t-big"
           label={t("bigPaper")}
@@ -477,6 +492,9 @@ function DrawScreen({ picture }: { picture: Picture }) {
             onClick={() => setTray((t) => (t === "crayons" ? null : "crayons"))}
           >
             <i className="chip" style={{ "--c": ink.hex } as CSSProperties} />
+          </Btn>
+          <Btn className="float size" label={`${t("thickness")}: ${t(SIZE_KEYS[size])}`} onClick={nextSize}>
+            <LineIcon size={size} color={ink.hex} />
           </Btn>
           <Btn className="float center" icon="21A9" label={t("undo")} disabled={!canUndo} onClick={onUndo} />
           <Btn className="float right" label={t("bigPaper")} onClick={exitBigPaper}>

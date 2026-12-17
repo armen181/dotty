@@ -131,7 +131,7 @@ try {
     assert.ok((await page.getByRole("button", { name: "One step back", exact: true }).getAttribute("class")).includes("spin-arrow"), "undo arrow spins");
     await page.screenshot({ path: join(screenshotDir(), "phase9-draw-joy.png") });
     // Big paper toggles.
-    await page.locator(".tools .btn").nth(4).click();
+    await page.locator(".tools .t-big").click();
     assert.equal(await page.locator(".screen.draw.big-paper").count(), 1);
     await page.locator(".big-controls .float.right").click();
     assert.equal(await page.locator(".screen.draw.big-paper").count(), 0);
