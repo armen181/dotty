@@ -170,7 +170,7 @@ export function Camera() {
             aria-label={PHRASES.takePhoto[lang]}
             onClick={() => fileRef.current?.click()}
           >
-            <img src="/icons/1F4F7.svg" alt="" />
+            <img src="icons/1F4F7.svg" alt="" />
           </button>
           <input
             ref={fileRef}

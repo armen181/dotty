@@ -42,12 +42,12 @@ export function ColourArt() {
   return (
     <span className="art art-colour" aria-hidden="true">
       <i className="disc" />
-      <img className="plain" src="/sketches/1F981.svg" alt="" draggable={false} />
+      <img className="plain" src="sketches/1F981.svg" alt="" draggable={false} />
       {/* The window slides down while the picture in it slides up: colour runs over the lion from the top. */}
       <span className="window">
-        <img src="/icons/1F981.svg" alt="" draggable={false} />
+        <img src="icons/1F981.svg" alt="" draggable={false} />
       </span>
-      <img className="bucket" src="/icons/1FAA3.svg" alt="" draggable={false} />
+      <img className="bucket" src="icons/1FAA3.svg" alt="" draggable={false} />
       {["#FF8A1F", "#FFD21F", "#FF3B4E", "#2E7BFF"].map((c, i) => (
         <i key={c} className="drop" style={{ "--c": c, "--i": i } as CSSProperties} />
       ))}

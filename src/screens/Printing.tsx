@@ -247,7 +247,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
   const rollBadge =
     printerState.labelsLeft !== undefined && printerState.labelsLeft <= 5 ? (
       <div className="roll-left printing-roll" aria-label={`${pt("labelsLeft", lang)}: ${printerState.labelsLeft}`}>
-        <img src="/icons/1F9FB.svg" alt="" />
+        <img src="icons/1F9FB.svg" alt="" />
         <span>{printerState.labelsLeft}</span>
       </div>
     ) : null;
@@ -258,7 +258,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
         <div className="printing-center">
           <Dotty mood="asleep" className="printing-dotty" />
           <p className="sr-only">
-            <img src="/icons/1F4A4.svg" alt="" className="speech-icon" />
+            <img src="icons/1F4A4.svg" alt="" className="speech-icon" />
             {PHRASES.dailyLimit[lang]}
           </p>
         </div>
@@ -283,7 +283,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       <main className="screen printing" data-screen="printing" data-stage="problem" data-problem={problem}>
         <div className="printing-problem">
           <div className="problem-bubble">
-            <img src={`/icons/${info.icon}.svg`} alt="" draggable={false} />
+            <img src={`icons/${info.icon}.svg`} alt="" draggable={false} />
           </div>
           <Dotty mood="needsHelp" mouth="oh" arms="down" className="printing-dotty needs-help" />
           <p className="sr-only">{PHRASES[info.voice][lang]}</p>
@@ -404,7 +404,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       {stage === "done" && (
         <div className="crowd" aria-hidden="true">
           {CROWD.map((f, i) => (
-            <img key={f} src={`/world/${f}.svg`} alt="" style={{ "--i": i } as CSSProperties} />
+            <img key={f} src={`world/${f}.svg`} alt="" style={{ "--i": i } as CSSProperties} />
           ))}
         </div>
       )}

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -32,24 +32,41 @@ function voiceFilesPlugin(): Plugin {
   };
 }
 
+/** Some hosts, such as GitHub Pages, ignore public/_headers. This puts the same content rules into the page itself. */
+function contentRulesPlugin(): Plugin {
+  return {
+    name: "dotty-content-rules",
+    apply: "build",
+    transformIndexHtml() {
+      const policy = readFileSync("public/_headers", "utf8").match(/Content-Security-Policy: (.*)/)?.[1];
+      if (!policy) throw new Error("no Content-Security-Policy in public/_headers");
+      const content = policy.replace(/;\s*frame-ancestors [^;]*/, ""); // only allowed in a real header
+      return [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content }, injectTo: "head-prepend" }];
+    },
+  };
+}
+
 export default defineConfig({
+  base: "./", // relative, so one build works at the root of an address and below it (name.github.io/dotty/)
   plugins: [
     react(),
     voiceFilesPlugin(),
+    contentRulesPlugin(),
     VitePWA({
       registerType: "prompt",
       injectRegister: null,
       manifest: {
         name: "Dotty",
         short_name: "Dotty",
-        start_url: "/",
+        start_url: "./",
+        scope: "./",
         display: "fullscreen",
         orientation: "any",
         background_color: "#4FC3F7",
         theme_color: "#4FC3F7",
         icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
         ],
       },
       workbox: {

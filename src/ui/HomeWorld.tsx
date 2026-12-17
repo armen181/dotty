@@ -48,7 +48,7 @@ export function HomeSky({ part, season }: { part: DayPart; season: Season }) {
             />
           ))}
           <i className="shooting" />
-          <img className="sun moon" src="/world/1F31D.svg" alt="" />
+          <img className="sun moon" src="world/1F31D.svg" alt="" />
         </>
       ) : (
         <>
@@ -62,7 +62,7 @@ export function HomeSky({ part, season }: { part: DayPart; season: Season }) {
               <path key={i} d="M-9-52 0-96 9-52z" fill="#FFE98A" transform={`rotate(${i * 30})`} />
             ))}
           </svg>
-          <img className="sun" src="/world/1F31E.svg" alt="" />
+          <img className="sun" src="world/1F31E.svg" alt="" />
         </>
       )}
       <Cloud className="c1" face />
@@ -90,13 +90,13 @@ export function HomeHills({ season }: { season: Season }) {
       <svg className="hills back" viewBox="0 0 400 100" preserveAspectRatio="none">
         <path d="M0 60Q70-10 160 46T330 22q44 0 70 30v60H0z" fill="var(--hill-1)" />
       </svg>
-      <img className="plant p1" src={`/world/${a}.svg`} alt="" />
-      <img className="plant p2" src={`/world/${a}.svg`} alt="" />
+      <img className="plant p1" src={`world/${a}.svg`} alt="" />
+      <img className="plant p2" src={`world/${a}.svg`} alt="" />
       <svg className="hills mid" viewBox="0 0 400 100" preserveAspectRatio="none">
         <path d="M0 24Q90 4 190 46T400 14v100H0z" fill="var(--hill-2)" />
       </svg>
-      <img className="plant p3" src={`/world/${b}.svg`} alt="" />
-      <img className="plant p4" src={`/world/${c}.svg`} alt="" />
+      <img className="plant p3" src={`world/${b}.svg`} alt="" />
+      <img className="plant p4" src={`world/${c}.svg`} alt="" />
       <i className="grass" />
     </div>
   );

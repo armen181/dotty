@@ -155,7 +155,7 @@ export function Looks() {
       </div>
 
       <button type="button" className="big looks-go" aria-label={PHRASES.yes[lang]} onClick={onContinue}>
-        <img src="/icons/2705.svg" alt="" draggable={false} />
+        <img src="icons/2705.svg" alt="" draggable={false} />
       </button>
     </main>
   );

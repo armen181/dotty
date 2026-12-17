@@ -17,7 +17,7 @@ export function Btn({ icon, label, tone, selected = false, className = "", child
       title={label}
       {...rest}
     >
-      {icon ? <img src={`/icons/${icon}.svg`} alt="" draggable={false} /> : null}
+      {icon ? <img src={`icons/${icon}.svg`} alt="" draggable={false} /> : null}
       {children}
     </button>
   );

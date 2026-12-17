@@ -73,7 +73,7 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
                 speak(c, lang);
               }}
             >
-              <img src={`/world/${CATEGORY_LOOK[c].icon}.svg`} alt="" draggable={false} />
+              <img src={`world/${CATEGORY_LOOK[c].icon}.svg`} alt="" draggable={false} />
             </button>
           );
         })}
@@ -118,7 +118,7 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
                 data-sketch={s.id}
                 onClick={() => void chooseSketch(s)}
               >
-                <img src={`/sketches/${s.file}`} alt="" draggable={false} />
+                <img src={`sketches/${s.file}`} alt="" draggable={false} />
               </button>
             ))}
       </div>

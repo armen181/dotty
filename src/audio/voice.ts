@@ -43,11 +43,11 @@ export function speak(key: PhraseKey | string, lang: Lang, opts: { recordingOnly
   stopCurrent();
   const path = `voice/${lang}/${key}.mp3`;
   if (files.has(path)) {
-    const audio = new Audio(`/${path}`);
+    const audio = new Audio(path);
     audio.volume = 0.85;
     currentAudio = audio;
     // Players ask for parts of a file, which are not stored. This asks for the whole file once, so it works offline.
-    void fetch(`/${path}`).catch(() => {});
+    void fetch(path).catch(() => {});
     void audio.play().catch(() => {});
     return;
   }

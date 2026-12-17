@@ -39,7 +39,7 @@ let listPromise: Promise<Sketch[]> | null = null;
 
 export function loadSketches(): Promise<Sketch[]> {
   if (!listPromise) {
-    listPromise = fetch("/sketches.json").then((r) => r.json() as Promise<Sketch[]>);
+    listPromise = fetch("sketches.json").then((r) => r.json() as Promise<Sketch[]>);
   }
   return listPromise;
 }
@@ -55,7 +55,7 @@ export function orderedCategories(month = new Date().getMonth()): Category[] {
   return list;
 }
 
-export const sketchUrl = (file: string): string => `/sketches/${file}`;
+export const sketchUrl = (file: string): string => `sketches/${file}`;
 
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
 

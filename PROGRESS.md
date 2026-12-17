@@ -16,4 +16,5 @@ Tracks completion of the phases in `SPEC.md` section 19.
 | 10 Real devices | Automated pre-checks pass; hardware remaining | | Section 17/18 pre-checks added (`device-check`): bundle budget, fullscreen, wake lock, canvas cleanup, touch targets. Hardware checklist in docs/real-device-checklist.md still requires real B1/B21, iPhone/iPad and Android devices. |
 | 11 Audit fixes | Implemented | 6342b3b | 12 bugs, each with a check in `tests/browser/regressions.mjs` or a unit test. |
 | 12 Sticker world | Implemented | b8a4c95 | Redesign from SPEC 5.0: living home screen with the child's own cut-out stickers, daily present, crayons with faces, Dotty next to the paper, spreading paint, sticker collection, washing line. Checks in `tests/browser/world.mjs` and `tests/world.test.ts`. Run everything with `npm run build && npm test && npm run test:browser`. |
-| 13 Local network | Implemented | (this commit) | `npm run lan` serves the build over https to phones on the same Wi-Fi (SPEC section 17). Check in `tests/browser/lan.mjs`. |
+| 13 Local network | Implemented | cb69756 | `npm run lan` serves the build over https to phones on the same Wi-Fi (SPEC section 17). Check in `tests/browser/lan.mjs`. |
+| 14 GitHub Pages | Ready | (this commit) | Relative addresses, content rules in the page, tab icon, publishing workflow. Check in `tests/browser/pages.mjs`. |

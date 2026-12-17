@@ -86,7 +86,7 @@ export function Sketches() {
                   speak(c, lang);
                 }}
               >
-                <img src={`/world/${CATEGORY_LOOK[c].icon}.svg`} alt="" draggable={false} />
+                <img src={`world/${CATEGORY_LOOK[c].icon}.svg`} alt="" draggable={false} />
                 {done > 0 && (
                   <span className="cat-done" aria-hidden="true">
                     <i style={{ width: `${(done / all.length) * 100}%` }} />
@@ -100,7 +100,7 @@ export function Sketches() {
 
       <div className="sketch-grid" key={category}>
         <button type="button" className="sketch-tile surprise" aria-label={PHRASES.surprise[lang]} onClick={openRandom}>
-          <img src="/icons/1F3B2.svg" alt="" draggable={false} />
+          <img src="icons/1F3B2.svg" alt="" draggable={false} />
         </button>
         {list.map((s, i) => (
           <button
@@ -116,7 +116,7 @@ export function Sketches() {
             {own.has(s.id) ? (
               <>
                 <img className="own" src={own.get(s.id)} alt="" draggable={false} />
-                <img className="medal" src="/icons/2B50.svg" alt="" draggable={false} />
+                <img className="medal" src="icons/2B50.svg" alt="" draggable={false} />
               </>
             ) : (
               <img src={sketchUrl(s.file)} alt="" draggable={false} />

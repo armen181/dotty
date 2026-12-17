@@ -232,9 +232,9 @@ export function Home() {
             data-awake={awake}
             onClick={() => setConnectOpen(true)}
           >
-            <img src="/icons/1F5A8.svg" alt="" draggable={false} />
+            <img src="icons/1F5A8.svg" alt="" draggable={false} />
             <i className="lamp" />
-            {!awake && <img className="snore" src="/icons/1F4A4.svg" alt="" draggable={false} />}
+            {!awake && <img className="snore" src="icons/1F4A4.svg" alt="" draggable={false} />}
           </button>
         </div>
       </div>
@@ -255,7 +255,7 @@ export function Home() {
               onAnimationEnd={(e) => e.animationName === "resident-hop" && setHopping(-1)}
             >
               <span>
-                <img src={mine?.url ?? `/world/${friends[i]}.svg`} alt="" draggable={false} />
+                <img src={mine?.url ?? `world/${friends[i]}.svg`} alt="" draggable={false} />
               </span>
             </button>
           );
@@ -276,7 +276,7 @@ export function Home() {
             aria-label={PHRASES.surprise[lang]}
             onClick={() => void openPresent()}
           >
-            <img src="/world/1F381.svg" alt="" draggable={false} />
+            <img src="world/1F381.svg" alt="" draggable={false} />
           </button>
         )}
       </div>

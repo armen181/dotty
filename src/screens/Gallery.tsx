@@ -86,7 +86,7 @@ function ThumbCard({
       onClick={() => (throwMode ? onAskThrow(record) : onOpen(record))}
     >
       {url ? <img className="pic-thumb" src={url} alt="" draggable={false} /> : <span className="pic-placeholder" />}
-      {throwMode && <img className="pic-cross" src="/icons/274C.svg" alt="" draggable={false} />}
+      {throwMode && <img className="pic-cross" src="icons/274C.svg" alt="" draggable={false} />}
       <i className="peg" />
     </button>
     </div>
@@ -206,7 +206,7 @@ export function Gallery() {
               startDraw();
             }}
           >
-            <img src="/icons/1F58D.svg" alt="" draggable={false} />
+            <img src="icons/1F58D.svg" alt="" draggable={false} />
             <span>{PHRASES.draw[lang]}</span>
           </button>
         </div>
@@ -249,7 +249,7 @@ export function Gallery() {
                 data-action="confirm-trash"
                 onClick={() => void confirmDelete()}
               >
-                <img src="/icons/1F5D1.svg" alt="" />
+                <img src="icons/1F5D1.svg" alt="" />
               </button>
               <button
                 type="button"

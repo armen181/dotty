@@ -573,7 +573,7 @@ export function Parents() {
           </p>
           <p>{pt("notAffiliated", lang)}</p>
           <p>
-            <a href="/licenses.txt" target="_blank" rel="noreferrer">{pt("licenceFile", lang)}</a>
+            <a href="licenses.txt" target="_blank" rel="noreferrer">{pt("licenceFile", lang)}</a>
           </p>
           <p className="parent-hint">{pt("version", lang)} {APP_VERSION}</p>
         </section>

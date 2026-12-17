@@ -192,7 +192,7 @@ export function Preview() {
           disabled={locked}
           onClick={onPrint}
         >
-          <img src="/icons/1F5A8.svg" alt="" draggable={false} />
+          <img src="icons/1F5A8.svg" alt="" draggable={false} />
           <span>{PHRASES.print[lang]}</span>
         </button>
       </main>

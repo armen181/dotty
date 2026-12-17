@@ -186,7 +186,7 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
               disabled={saving}
               onClick={() => void savePicture()}
             >
-              <img src="/icons/1F5BC.svg" alt="" />
+              <img src="icons/1F5BC.svg" alt="" />
               <span>{PHRASES.savePicture[lang]}</span>
             </button>
             )}
@@ -202,7 +202,7 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
             </div>
             {state.labelsLeft !== undefined && state.labelsLeft <= 5 && (
               <div className="roll-left" aria-label={`${pt("labelsLeft", lang)}: ${state.labelsLeft}`}>
-                <img src="/icons/1F9FB.svg" alt="" />
+                <img src="icons/1F9FB.svg" alt="" />
                 <span>{state.labelsLeft}</span>
               </div>
             )}
