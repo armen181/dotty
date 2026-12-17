@@ -1,1 +1,20 @@
-/* Motion rules are added with the animations phase. */
+@keyframes page-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.sheet.shake{animation:page-shake .45s ease-in-out}
+@keyframes gear-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.btn.wiggle{animation:gear-wiggle .3s ease-in-out}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-panel{animation:sheet-up .28s ease-out}
+@keyframes dotty-jump{0%,100%{transform:translateY(0)}30%{transform:translateY(-10%) scale(1.03)}60%{transform:translateY(0)}80%{transform:translateY(-4%)}}
+.dotty-jump{animation:dotty-jump .7s ease-in-out infinite}
+@keyframes dotty-rub{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.dotty-rub{animation:dotty-rub .5s ease-in-out infinite}
+@keyframes dotty-shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,0)}50%{transform:translate(2px,0)}75%{transform:translate(-1px,0)}}
+.dotty-work #body{animation:dotty-shake .35s linear infinite}
+@keyframes bulb-blink{50%{opacity:.25}}
+.dotty-work #bulb{animation:bulb-blink .7s steps(2) infinite}
+@keyframes fly-to-dotty{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(calc(50vw - 86px),calc(-50vh + 86px)) scale(1.1);opacity:0}}
+.dotty-proud #paper{animation:paper-out 1s ease-out infinite}
+@keyframes paper-out{0%{transform:translateY(0)}60%{transform:translateY(14%)}100%{transform:translateY(0)}}
+@keyframes card-wobble{from{transform:rotate(calc(var(--tilt,0deg) - 2.2deg))}to{transform:rotate(calc(var(--tilt,0deg) + 2.2deg))}}
+@keyframes ring-fill{from{stroke-dashoffset:195}to{stroke-dashoffset:0}}
+@keyframes gate-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}

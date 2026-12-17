@@ -2,6 +2,15 @@ import { SCREENS, go, type Screen } from "./nav.ts";
 import { useApp } from "./store.ts";
 import { APP_NAME } from "./constants.ts";
 import { Btn } from "../ui/Btn.tsx";
+import { Draw } from "../screens/Draw.tsx";
+import { Home } from "../screens/Home.tsx";
+import { Camera } from "../screens/Camera.tsx";
+import { Gallery } from "../screens/Gallery.tsx";
+import { Looks } from "../screens/Looks.tsx";
+import { Preview } from "../screens/Preview.tsx";
+import { Parents } from "../screens/Parents.tsx";
+import { Printing } from "../screens/Printing.tsx";
+import { Sketches } from "../screens/Sketches.tsx";
 
 const LABELS: Record<Screen, string> = {
   home: "Home",
@@ -29,6 +38,16 @@ const ICONS: Record<Screen, string> = {
 
 export function App() {
   const screen = useApp((s) => s.screen);
+
+  if (screen === "home") return <Home />;
+  if (screen === "sketches") return <Sketches />;
+  if (screen === "draw") return <Draw />;
+  if (screen === "camera") return <Camera />;
+  if (screen === "looks") return <Looks />;
+  if (screen === "preview") return <Preview />;
+  if (screen === "printing") return <Printing />;
+  if (screen === "gallery") return <Gallery />;
+  if (screen === "parents") return <Parents />;
 
   return (
     <main
