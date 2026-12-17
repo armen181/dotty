@@ -5,12 +5,12 @@ Tracks completion of the phases in `SPEC.md` section 19.
 | Phase | Status | Commit | Notes |
 |---|---|---|---|
 | 1 Base | Implemented | e6d367f | Vite project, pinned versions, reference code + 18 tests, public assets, tokens, Btn, screen switching. Tests 18/18 pass; build passes; checked at 4 viewports. |
-| 2 Drawing | Not started | | |
-| 3 Home and sketches | Not started | | |
-| 4 Preview | Not started | | |
-| 5 Printing | Not started | | |
-| 6 Camera | Not started | | |
-| 7 Saving | Not started | | |
-| 8 Parents and languages | Not started | | |
+| 2 Drawing | Implemented | 5e986d0 | Draw screen, crayons, tools, brush tray, undo, big paper; layout matches 6.3 at all 6 sizes; touch drawing/fill/undo Playwright pass; vision pass. | |
+| 3 Home and sketches | Implemented | 5e986d0 | Home cards/gear hold, Sketches categories/grids/seasonal order, 3-tap colouring, stamps/letters/numbers; vision pass. | |
+| 4 Preview | Implemented | 5e986d0 | Label pipeline, margin, round/custom/six label sizes, magic wipe, copies, pencil; 9 preview unit tests; vision pass. | |
+| 5 Printing | Implemented | 5e986d0 | Printer service + ?sim=1, connect sheet, label question/roll memory, printing animation, all problem scenes, limits, iPhone page; dots equal preview; vision issues fixed. | |
+| 6 Camera | Implemented | 5e986d0 | Fake camera capture/countdown/mirror, three looks, file fallback + dark warning, photo/colour-in into Draw; vision layout issues fixed. | |
+| 7 Saving | Implemented | 5e986d0 | idb-keyval pictures, autosave/leave/visibility, gallery cards/tilt/throw confirm, full state, PWA offline precache, _headers; vision confirm issue fixed. | |
+| 8 Parents and languages | Implemented | 5e986d0 | Hold-gate + multiplication, all parent settings persisted in versioned JSON, test print, save all/delete all, four languages, i18n phrase labels, parents texts; vision pending. | |
 | 9 Joy | Not started | | |
 | 10 Real devices | Not started | | Needs real hardware |
