@@ -23,7 +23,7 @@
 @keyframes reduced-fade{from{opacity:0}to{opacity:1}}
 @keyframes soft-in{from{opacity:0}to{opacity:1}}
 @keyframes tool-pick{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(6deg)}100%{transform:translateY(-4px) rotate(0)}}
-@keyframes crayon-jump{0%{transform:translateY(14px)}100%{transform:translateY(10px)}}
+@keyframes crayon-jump{0%{transform:translateY(-14px)}100%{transform:translateY(-10px)}}
 @keyframes tray-open{from{transform:translate(-50%,40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 .crayon-sheet{animation:tray-left-open 280ms var(--spring) both}
 @keyframes tray-left-open{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}

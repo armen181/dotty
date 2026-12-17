@@ -20,7 +20,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .crayon{position:relative;border:0;background:none;padding:0;height:var(--crayon-h);width:100%;overflow:hidden}
 .crayon i{position:absolute;left:8%;right:8%;top:12px;bottom:-6px;border-radius:12px 12px 4px 4px;background:var(--c);box-shadow:inset -7px 0 0 rgba(0,0,0,.13),inset 5px 0 0 rgba(255,255,255,.35)}
 .crayon i:before{content:"";position:absolute;left:24%;right:24%;top:-10px;height:14px;background:var(--c);border-radius:9px 9px 0 0}
-.crayon.on i{top:2px}.crayon.on{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff);}.crayon.on i:after{content:"";position:absolute;inset:auto 30% 12px;height:12px;border-radius:9px;background:#fff}
+.crayon.on i{transform:translateY(-10px)}.crayon.on{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff);}.crayon.on i:after{content:"";position:absolute;inset:auto 30% 12px;height:12px;border-radius:9px;background:#fff}
 @media (orientation:portrait) and (max-width:599px){.draw{grid-template:var(--top) minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "crayons" "tools"}.top .btn{--btn:56px}.crayons{grid-template-columns:repeat(6,1fr)}}
 @media (orientation:portrait) and (max-width:599px) and (max-height:719px){.crayons{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--pad));padding:0 var(--pad)}/* the sixth crayon is cut in half at the edge: "there are more" */.crayon{flex:0 0 calc((100vw - var(--pad))/5.5 - 8px)}}
 @media (max-width:379px) and (orientation:portrait){:root{--btn:60px}}
@@ -324,7 +324,7 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .btn:active,.card:active,.big:active,.parent-btn:active,.shutter:active,.gate-key:active,.size-choice:active,.stamp-choice:active,.confirm-btn:active{transform:translateY(5px)}
 .btn:active,.size-choice:active,.stamp-choice:active{box-shadow:0 1px 0 var(--d,#c9c2dd)}
 .card:active{box-shadow:0 4px 0 var(--d)}
-.big:active{box-shadow:0 3px 0 #1B9A57}
+.big:active{box-shadow:0 1px 0 #1B9A57}
 .parent-btn:active{box-shadow:0 2px 0 rgba(43,36,64,.3)}
 .btn.on{animation:tool-pick 260ms var(--spring)}
 .crayon.on i{animation:crayon-jump 260ms var(--spring)}
