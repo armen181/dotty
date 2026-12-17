@@ -910,7 +910,8 @@ Children's data laws (GDPR in Europe, COPPA in the USA) are easiest to meet by c
 
 **Testing on real devices.** Bluetooth and camera need HTTPS or localhost.
 Android: `adb reverse tcp:5173 tcp:5173`, then open `http://localhost:5173` on the phone.
-iPhone: use an HTTPS test deployment.
+Any phone or tablet on the same Wi-Fi: `npm run lan`, then open the `https://` address it prints. It serves the production build with its own certificate (`scripts/lan.mjs`), so the phone warns once; after "proceed" the camera and Bluetooth are allowed. Not available this way: installing the app and using it offline, because browsers refuse a service worker with an unknown certificate.
+iPhone: try `npm run lan` first. For beacio and for everything that needs a trusted certificate, use an HTTPS test deployment.
 
 **Hosting:** Cloudflare Pages or Netlify, at the root of its own address. Both are static HTTPS hosts that read a `_headers` file and give every branch a test address, which you need for iPhone tests. GitHub Pages cannot set headers. There is no server part. Publishing needs the product owner's approval.
 

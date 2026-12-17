@@ -191,7 +191,7 @@ try {
 
   // Daily limit: sleeping Dotty and dailyLimit phrase.
   {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString("sv"); // the local day, as the app counts it: 2026-01-31
     const { context, page } = await newSimPage();
     await page.evaluate(
       ({ d, t }) => localStorage.setItem("dotty.dailyCount", JSON.stringify({ date: t, count: d })),
@@ -283,7 +283,7 @@ try {
     await context.close();
   }
   {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString("sv"); // the local day, as the app counts it: 2026-01-31
     const { context, page } = await newSimPage();
     await page.evaluate(
       ({ t }) => localStorage.setItem("dotty.dailyCount", JSON.stringify({ date: t, count: 20 })),
