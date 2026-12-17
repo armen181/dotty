@@ -913,7 +913,7 @@ Android: `adb reverse tcp:5173 tcp:5173`, then open `http://localhost:5173` on t
 Any phone or tablet on the same Wi-Fi: `npm run lan`, then open the `https://` address it prints. It serves the production build with its own certificate (`scripts/lan.mjs`), so the phone warns once; after "proceed" the camera and Bluetooth are allowed. Not available this way: installing the app and using it offline, because browsers refuse a service worker with an unknown certificate.
 iPhone: try `npm run lan` first. For beacio and for everything that needs a trusted certificate, use an HTTPS test deployment.
 
-**Hosting:** GitHub Pages at `https://armen181.github.io/dotty/` (product owner's decision). `.github/workflows/pages.yml` builds, tests and publishes after every push to the default branch. The app lives below `/dotty/`, so every address in the code is relative: `icons/…`, never `/icons/…`. GitHub Pages cannot set headers, so the build copies the content rules from `public/_headers` into the page; `Permissions-Policy` and `frame-ancestors` are not possible there. There is no server part.
+**Hosting:** GitHub Pages at `https://armen181.github.io/dotty/` (product owner's decision). `.github/workflows/pages.yml` builds, tests and publishes after every push to the default branch. Only branches listed in the repository settings under Environments, `github-pages` may publish: now `playful-world` and `main`. The app lives below `/dotty/`, so every address in the code is relative: `icons/…`, never `/icons/…`. GitHub Pages cannot set headers, so the build copies the content rules from `public/_headers` into the page; `Permissions-Policy` and `frame-ancestors` are not possible there. There is no server part.
 
 ---
 
