@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { INKS, type Ink } from "../core/inks.ts";
+import { isAndroid } from "../app/device.ts";
+import { playBack, playCrayon, playOops, playPlop, playScribble, playSplash, playWhoosh } from "../audio/sounds.ts";
+import { speak, speakTool } from "../audio/voice.ts";
+import { spawnFillDrops, spawnSparkle, spawnStampRing } from "../ui/particles.ts";
 import { PHRASES, type PhraseKey } from "../core/phrases.ts";
 import type { BrushKind, Tool } from "../core/paintEngine.ts";
 import { createPicture, isPictureEmpty, layerCanvases, type Picture } from "../app/picture.ts";
@@ -55,6 +59,13 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const [big, setBig] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [undoTilt, setUndoTilt] = useState(false);
+  const pointerDown = useRef(false);
+  const lastSparkle = useRef<{ x: number; y: number } | null>(null);
+  const sparkleCarry = useRef(0);
+  const lastMoveTime = useRef(0);
+  const lastScribble = useRef(0);
+  const undoAnimTimer = useRef<number | undefined>(undefined);
   const lang = useApp((s) => s.lang);
 
   useWakeLock(true);
@@ -62,6 +73,13 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const t = (key: PhraseKey) => PHRASES[key][lang];
   const ink = INKS.find((k) => k.id === inkId) ?? INKS[0];
   const inkLabel = (k: Ink) => t(k.key as PhraseKey);
+
+  const shakePage = useCallback(() => {
+    setShaking(false);
+    requestAnimationFrame(() => setShaking(true));
+    clearTimeout(shakeTimer.current);
+    shakeTimer.current = window.setTimeout(() => setShaking(false), 260);
+  }, []);
 
   const syncEngine = useCallback(() => {
     setTool(engine.tool);
@@ -79,6 +97,20 @@ function DrawScreen({ picture }: { picture: Picture }) {
     }
     const detach = engine.attach(sheet);
     engine.maxFillShare = picture.photoLook === "photo" || picture.photoLook === "comic" ? 0.5 : 1;
+    engine.onEffect = (kind, x, y) => {
+      const color = engine.ink.hex;
+      if (kind === "fill") {
+        spawnFillDrops(x, y, color);
+        playSplash();
+      } else if (kind === "sticker") {
+        spawnStampRing(x, y, color);
+        playPlop();
+        if (isAndroid()) navigator.vibrate?.(10);
+      } else if (kind === "blocked") {
+        playOops();
+        shakePage();
+      }
+    };
     const persist = () => {
       dirty.current = false;
       void savePicture(picture);
@@ -112,7 +144,14 @@ function DrawScreen({ picture }: { picture: Picture }) {
   }, [engine, picture]);
 
   useEffect(() => {
-    const stop = () => setDrawing(false);
+    if (tray) playWhoosh();
+  }, [tray]);
+
+  useEffect(() => {
+    const stop = () => {
+      setDrawing(false);
+      pointerDown.current = false;
+    };
     addEventListener("pointerup", stop);
     addEventListener("pointercancel", stop);
     return () => {
@@ -124,6 +163,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
   useEffect(() => () => clearTimeout(shakeTimer.current), []);
 
   const chooseInk = (chosen: Ink) => {
+    playCrayon(chosen.id - 1);
     engine.ink = chosen;
     if (engine.tool !== "brush") {
       engine.tool = "brush";
@@ -149,6 +189,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   const onTool = (which: "brush" | "fill" | "stamp" | "eraser") => {
     if (which === "brush") {
+      speakTool("brush", lang);
       if (engine.tool === "brush") setTray((t) => (t === "brush" ? null : "brush"));
       else {
         engine.tool = "brush";
@@ -159,12 +200,14 @@ function DrawScreen({ picture }: { picture: Picture }) {
       return;
     }
     if (which === "fill") {
+      speakTool("fill", lang);
       engine.tool = "fill";
       setTray(null);
       syncEngine();
       return;
     }
     if (which === "stamp") {
+      speakTool("stickers", lang);
       engine.tool = "sticker";
       setTray("stamps");
       syncEngine();
@@ -172,6 +215,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
     }
     if (engine.tool === "eraser") setTray((t) => (t === "eraser" ? null : "eraser"));
     else {
+      speakTool("eraser", lang);
       engine.tool = "eraser";
       setTray(null);
       syncEngine();
@@ -181,6 +225,12 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const onUndo = () => {
     engine.undo();
     setCanUndo(engine.canUndo);
+    playBack();
+    speakTool("undo", lang);
+    setUndoTilt(false);
+    requestAnimationFrame(() => setUndoTilt(true));
+    clearTimeout(undoAnimTimer.current);
+    undoAnimTimer.current = window.setTimeout(() => setUndoTilt(false), 270);
   };
 
   const onHome = async () => {
@@ -195,37 +245,67 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   const onPrint = () => {
     if (isPictureEmpty(picture)) {
+      playOops();
+      speak("emptyPage", lang);
       setShaking(false);
       requestAnimationFrame(() => setShaking(true));
       clearTimeout(shakeTimer.current);
       shakeTimer.current = window.setTimeout(() => setShaking(false), 450);
       return;
     }
+    speak("print", lang);
     go("preview");
   };
 
   const exitBigPaper = () => {
+    playWhoosh();
     setBig(false);
     setTray(null);
     setDrawing(false);
   };
 
   const onSheetPointerDown = () => {
+    pointerDown.current = true;
+    lastSparkle.current = null;
+    sparkleCarry.current = 0;
+    lastMoveTime.current = performance.now();
     if (big) setDrawing(true);
+  };
+
+  const onSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointerDown.current) return;
+    if (engine.tool !== "brush") return;
+    const now = performance.now();
+    const prev = lastSparkle.current;
+    const x = e.clientX;
+    const y = e.clientY;
+    const distance = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;
+    lastSparkle.current = { x, y };
+    sparkleCarry.current += distance;
+    while (sparkleCarry.current >= 40) {
+      sparkleCarry.current -= 40;
+      spawnSparkle(x, y, engine.ink.hex);
+    }
+    if (now - lastScribble.current > 80) {
+      const speed = distance / Math.max(1, now - lastMoveTime.current);
+      playScribble(speed);
+      lastScribble.current = now;
+    }
+    lastMoveTime.current = now;
   };
 
   const style = { "--ratio": String(picture.width / picture.height) } as CSSProperties;
 
   return (
     <main
-      className={`screen draw${big ? " big" : ""}${drawing ? " drawing" : ""}${shaking ? " shaking" : ""}`}
+      className={`screen draw${big ? " big-paper" : ""}${drawing ? " drawing" : ""}${shaking ? " shaking" : ""}`}
       data-screen="draw"
       style={style}
     >
       <div className="top">
         <div className="l">
           <Btn icon="1F3E0" label={t("goHome")} onClick={() => void onHome()} />
-          <Btn icon="21A9" label={t("undo")} disabled={!canUndo} onClick={onUndo} />
+          <Btn icon="21A9" label={t("undo")} className={undoTilt ? "spin-arrow" : ""} disabled={!canUndo} onClick={onUndo} />
         </div>
         <div className="r">
           <Btn tone="go" icon="1F5A8" label={t("print")} onClick={onPrint} />
@@ -235,8 +315,9 @@ function DrawScreen({ picture }: { picture: Picture }) {
       <div className="stage">
         <div
           ref={sheetRef}
-          className={`sheet${shaking ? " shake" : ""}`}
+          className={`sheet${shaking ? " shake" : ""}${undoTilt ? " undo-tilt" : ""}`}
           onPointerDown={onSheetPointerDown}
+          onPointerMove={onSheetPointerMove}
         />
       </div>
 
@@ -251,7 +332,15 @@ function DrawScreen({ picture }: { picture: Picture }) {
         <Btn icon="1FAA3" label={t("fill")} selected={tool === "fill"} onClick={() => onTool("fill")} />
         <Btn icon="2B50" label={t("stickers")} selected={tool === "sticker"} onClick={() => onTool("stamp")} />
         <Btn icon="1F9FD" label={t("eraser")} selected={tool === "eraser"} onClick={() => onTool("eraser")} />
-        <Btn label={t("bigPaper")} selected={big} onClick={() => setBig(true)}>
+        <Btn
+          label={t("bigPaper")}
+          selected={big}
+          onClick={() => {
+            playWhoosh();
+            speakTool("bigPaper", lang);
+            setBig(true);
+          }}
+        >
           <BigPaperIcon direction="out" />
         </Btn>
       </div>

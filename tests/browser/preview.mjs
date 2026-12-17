@@ -79,7 +79,7 @@ try {
     // Magic wipe starts in colour mode, then turns to dots after 600 ms.
     const clip0 = await page.locator(".preview-dots").evaluate((el) => el.style.clipPath);
     assert.ok(clip0.includes("100%"), `dots hidden at entry (${clip0})`);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1900);
     const clip1 = await page.locator(".preview-dots").evaluate((el) => el.style.clipPath);
     assert.ok(clip1.includes("0%") && !clip1.includes("100%"), `dots revealed after wipe (${clip1})`);
     // Tapping toggles colours -> dots -> colours.
@@ -180,7 +180,7 @@ try {
   ]) {
     const { context, page } = await newPage(width, height);
     await drawAndPreview(page);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1900);
     await page.screenshot({ path: join(screenshotDir(), `phase4-preview-${width}x${height}.png`) });
     await context.close();
   }
@@ -188,7 +188,7 @@ try {
     const roundLabel = { id: "50round", widthMm: 50, heightMm: 50, round: true };
     const { context, page } = await newPage(412, 915, roundLabel);
     await drawAndPreview(page);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1900);
     await page.screenshot({ path: join(screenshotDir(), "phase4-preview-round.png") });
     await context.close();
   }

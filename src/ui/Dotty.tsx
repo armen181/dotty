@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 export type DottyMood = "happy" | "asleep" | "working" | "proud" | "needsHelp";
 
 type DottyProps = {
@@ -10,6 +12,7 @@ type DottyProps = {
 /** Mascot inlined so its parts can move; element ids match assets/dotty.svg. */
 export function Dotty({ mood = "happy", className = "", showPaper = true, bulbColor }: DottyProps) {
   const asleep = mood === "asleep";
+  const blinkDelay = useRef(`-${(Math.random() * 5).toFixed(2)}s`).current;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -33,7 +36,7 @@ export function Dotty({ mood = "happy", className = "", showPaper = true, bulbCo
           <circle cx="50" cy="97" r="9" />
           <circle cx="150" cy="97" r="9" />
         </g>
-        <g id="eyes" fill="#2B2440" style={{ display: asleep ? "none" : undefined }}>
+        <g id="eyes" fill="#2B2440" style={{ display: asleep ? "none" : undefined, animationDelay: blinkDelay }}>
           <ellipse cx="72" cy="80" rx="10" ry="13" />
           <ellipse cx="128" cy="80" rx="10" ry="13" />
           <g fill="#fff">
@@ -58,6 +61,12 @@ export function Dotty({ mood = "happy", className = "", showPaper = true, bulbCo
           <rect x="120" y="172" width="26" height="20" rx="10" />
         </g>
       </g>
+      {asleep && (
+        <g className="dotty-zzz" fill="none" stroke="#2B2440" strokeWidth="4" strokeLinecap="round">
+          <path d="M160 22h12l-12 14h12" />
+          <path d="M176 4h8l-8 9h8" />
+        </g>
+      )}
       {showPaper && (
         <g id="paper">
           <path d="M66 136h68v46a8 8 0 0 1-8 8H74a8 8 0 0 1-8-8z" fill="#fff" stroke="#2B2440" strokeWidth="5" />

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { PHRASES } from "../core/phrases.ts";
+import { playMagic } from "../audio/sounds.ts";
+import { speak } from "../audio/voice.ts";
 import { bitmapToRgba } from "../core/printPipeline.ts";
 import { go } from "../app/nav.ts";
 import { canvasHasPixels, type Picture } from "../app/picture.ts";
@@ -35,6 +37,22 @@ export function Preview() {
   useEffect(() => {
     if (!picture) go("home");
   }, [picture]);
+
+  useEffect(() => {
+    playMagic();
+    speak("preview", lang);
+    let seen = false;
+    try {
+      seen = localStorage.getItem("dotty.secretSeen") === "1";
+      localStorage.setItem("dotty.secretSeen", "1");
+    } catch {
+      seen = true;
+    }
+    if (!seen) {
+      const timer = window.setTimeout(() => speak("secret", lang), 2200);
+      return () => clearTimeout(timer);
+    }
+  }, [lang]);
 
   useEffect(() => {
     const ms = printLockedUntil - Date.now();
@@ -89,6 +107,7 @@ export function Preview() {
 
   const onPrint = () => {
     if (locked) return;
+    speak("print", lang);
     if (dailyLimit > 0 && printedToday + count > dailyLimit) {
       setPrintRequest({ mode: "limit", picture, label, copies: count, dpmm, headDots });
       go("printing");
@@ -205,9 +224,11 @@ function PreviewLabel({
       return;
     }
     setAnimating(true);
+    const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const actualDuration = reduced ? 200 : duration;
     const start = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.min(1, (now - start) / actualDuration);
       const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       const value = from + (to - from) * eased;
       progressRef.current = value;
@@ -248,7 +269,8 @@ function PreviewLabel({
     targetRef.current = 0;
     setProgress(0);
     setAnimating(false);
-    timerRef.current = window.setTimeout(() => animateTo(1, 700), 600);
+    const reduceMotion = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    timerRef.current = window.setTimeout(() => animateTo(1, 900), reduceMotion ? 0 : 600);
     return () => {
       clearTimeout(timerRef.current);
       cancelAnimationFrame(rafRef.current);

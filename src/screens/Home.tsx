@@ -1,6 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { PHRASES } from "../core/phrases.ts";
+import { unlockAudio } from "../audio/sounds.ts";
+import { speak } from "../audio/voice.ts";
 import { requestAppFullscreen } from "../app/device.ts";
 import { go } from "../app/nav.ts";
 import { createPicture } from "../app/picture.ts";
@@ -30,7 +32,11 @@ export function Home() {
   const [connectOpen, setConnectOpen] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [pulse, setPulse] = useState(false);
   const restored = useRef(false);
+  const helloDone = useRef(false);
+  const idleTimer = useRef<number | undefined>(undefined);
+  const pulseOff = useRef<number | undefined>(undefined);
   const printerState = usePrinterState();
   const awake = printerState.status === "ready" || printerState.status === "printing";
 
@@ -68,6 +74,23 @@ export function Home() {
     held.current = false;
   };
 
+  const resetIdle = () => {
+    clearTimeout(idleTimer.current);
+    clearTimeout(pulseOff.current);
+    setPulse(false);
+    idleTimer.current = window.setTimeout(() => {
+      setPulse(true);
+      pulseOff.current = window.setTimeout(() => setPulse(false), 1800);
+    }, 8000);
+  };
+  useEffect(() => {
+    resetIdle();
+    return () => {
+      clearTimeout(idleTimer.current);
+      clearTimeout(pulseOff.current);
+    };
+  }, []);
+
   const startDraw = () => {
     setPicture(createPicture(useApp.getState().label));
     go("draw");
@@ -81,6 +104,12 @@ export function Home() {
       data-screen="home"
       onPointerDown={() => {
         requestAppFullscreen();
+        unlockAudio();
+        if (!helloDone.current) {
+          helloDone.current = true;
+          speak("hello", lang);
+        }
+        resetIdle();
         if (!restored.current) {
           restored.current = true;
           void printer.restore();
@@ -107,7 +136,14 @@ export function Home() {
           </div>
         </div>
         <div className="r">
-          <Btn icon="1F5BC" label={PHRASES.gallery[lang]} onClick={() => go("gallery")} />
+          <Btn
+            icon="1F5BC"
+            label={PHRASES.gallery[lang]}
+            onClick={() => {
+              speak("gallery", lang);
+              go("gallery");
+            }}
+          />
           <button
             type="button"
             className="btn dotty-btn"
@@ -125,10 +161,11 @@ export function Home() {
           <button
             key={c.key}
             type="button"
-            className="card"
+            className={`card${pulse && c.key === "draw" ? " pulse" : ""}`}
             style={{ "--c": c.face, "--d": c.edge } as CSSProperties}
             aria-label={PHRASES[c.key][lang]}
             onClick={() => {
+              speak(c.key, lang);
               if (c.key === "draw") startDraw();
               else if (c.key === "colourIn") go("sketches");
               else go("camera");

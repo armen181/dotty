@@ -10,11 +10,25 @@ import { App } from "./app/App.tsx";
 import { installBackHandler } from "./app/nav.ts";
 import { requestAppFullscreen } from "./app/device.ts";
 import { useApp } from "./app/store.ts";
+import { playClick, unlockAudio } from "./audio/sounds.ts";
 
 installBackHandler();
 
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+// First tap unlocks Web Audio; every button press plays the soft click.
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    document.documentElement.style.setProperty("--tx", `${e.clientX}px`);
+    document.documentElement.style.setProperty("--ty", `${e.clientY}px`);
+    unlockAudio();
+    const target = e.target as Element | null;
+    if (target?.closest("button") && !target.closest(".crayon") && !target.closest(".label-hit")) playClick();
+  },
+  { capture: true },
+);
 
 // Android: try to enter full screen on the first tap.
 document.addEventListener("pointerdown", () => requestAppFullscreen(), { once: true });

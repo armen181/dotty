@@ -46,7 +46,7 @@ async function drawAndOpenPreview(page) {
   });
   await page.getByRole("button", { name: "Print!", exact: true }).click();
   await page.locator(".screen.prev .label").waitFor();
-  await page.waitForTimeout(1400);
+  await page.waitForTimeout(1900);
 }
 
 try {

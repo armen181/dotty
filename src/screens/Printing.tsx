@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PrintTaskName } from "@mmote/niimbluelib";
 import { INKS } from "../core/inks.ts";
+import { isAndroid } from "../app/device.ts";
+import { playHooray, startWorking, stopWorking } from "../audio/sounds.ts";
+import { speak } from "../audio/voice.ts";
+import { spawnConfetti } from "../ui/particles.ts";
 import { PHRASES, type PhraseKey } from "../core/phrases.ts";
 import { bitmapToRgba, coverage } from "../core/printPipeline.ts";
 import { PrintFailure, type PrintProblem } from "../core/printerService.ts";
@@ -69,6 +73,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
   const [miniUrl, setMiniUrl] = useState("");
   const [stripUrl, setStripUrl] = useState("");
   const started = useRef(false);
+  const saidPrinting = useRef(false);
   const mounted = useRef(true);
   const timers = useRef<number[]>([]);
   const intervals = useRef<number[]>([]);
@@ -77,6 +82,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      stopWorking();
       timers.current.forEach((t) => clearTimeout(t));
       intervals.current.forEach((t) => clearInterval(t));
     };
@@ -109,6 +115,8 @@ function PrintingJob({ request }: { request: PrintRequest }) {
     setStripUrl(strip.toDataURL());
   }, [job, request.picture]);
 
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const runPrint = useCallback(async () => {
     if (!mounted.current) return;
     timers.current.forEach((t) => clearTimeout(t));
@@ -120,7 +128,10 @@ function PrintingJob({ request }: { request: PrintRequest }) {
     setProblem(null);
     setProgress(0);
     setStage("working");
+    saidPrinting.current = false;
     beginPrinting();
+    speak("sending", langRef.current);
+    startWorking();
     try {
       const dark = coverage(job.preview.bitmap) > 0.55;
       const density = Math.max(1, densitySetting - (dark ? 1 : 0));
@@ -135,8 +146,13 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       if (!mounted.current) return;
       addPrinted(request.copies);
       void markPicturePrinted(request.picture.id, request.copies);
+      stopWorking();
       setStage("done");
       endPrinting();
+      speak("done", langRef.current);
+      playHooray();
+      spawnConfetti(window.innerWidth / 2, window.innerHeight / 2);
+      if (isAndroid()) navigator.vibrate?.([20, 40, 20]);
       const t = window.setTimeout(() => {
         if (mounted.current) setShowButtons(true);
       }, 1200);
@@ -147,8 +163,10 @@ function PrintingJob({ request }: { request: PrintRequest }) {
       setProblem(prob);
       setLastError(e instanceof Error ? `${e.message}${e.cause ? `: ${String(e.cause)}` : ""}` : String(e));
       setFailureCount((c) => c + 1);
+      stopWorking();
       setStage("problem");
       endPrinting();
+      speak(PROBLEM_INFO[prob].voice, langRef.current);
       const wait = PROBLEM_INFO[prob].wait;
       if (wait) {
         setTooHotLeft(wait);
@@ -176,6 +194,17 @@ function PrintingJob({ request }: { request: PrintRequest }) {
     started.current = true;
     void runPrint();
   }, [request.mode, runPrint]);
+
+  useEffect(() => {
+    if (stage === "working" && progress >= 0.6 && !saidPrinting.current) {
+      saidPrinting.current = true;
+      speak("printing", lang);
+    }
+  }, [stage, progress, lang]);
+
+  useEffect(() => {
+    if (request.mode === "limit") speak("dailyLimit", lang);
+  }, [request.mode, lang]);
 
   // coverOpen: continue on its own once the lid closes (heartbeat clears the problem).
   useEffect(() => {
@@ -304,7 +333,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
         <div className="printing-stage">
           <Dotty
             mood={stage === "done" ? "proud" : "working"}
-            className={`printing-dotty ${stage === "done" ? "dotty-jump" : "dotty-work"}`}
+            className={`printing-dotty ${stage === "done" ? "dotty-proud" : "dotty-work"}`}
           />
           {showStrip && (
             <div
@@ -312,6 +341,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
               style={{
                 aspectRatio: labelAspect,
                 clipPath: `inset(0 0 ${(1 - (stage === "done" ? 1 : sliding)) * 100}% 0)`,
+                transform: stage === "done" ? undefined : `translateX(calc(-50% + ${Math.sin(sliding * Math.PI * 25) * 2}px))`,
               }}
             >
               {stripUrl && <img src={stripUrl} alt="" draggable={false} />}
@@ -324,13 +354,13 @@ function PrintingJob({ request }: { request: PrintRequest }) {
               {miniUrl && <img src={miniUrl} alt="" draggable={false} />}
             </div>
             <div className="flying-dots" aria-hidden="true">
-              {INKS.slice(0, 9).map((k, i) => (
+              {Array.from({ length: 14 }, (_, i) => (
                 <i
-                  key={k.id}
+                  key={i}
                   style={{
-                    background: k.hex,
-                    animationDelay: `${i * 0.11}s`,
-                    animationDuration: `${1.1 + (i % 3) * 0.2}s`,
+                    background: INKS[i % INKS.length].hex,
+                    animationDelay: `${i / 14}s`,
+                    animationDuration: "1s",
                   }}
                 />
               ))}

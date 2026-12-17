@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
+import { speak } from "../audio/voice.ts";
 import { pt } from "../app/parentTexts.ts";
 import { bitmapToRgba, type Bitmap1 } from "../core/printPipeline.ts";
 import { isApple, isIOSNonSafari } from "../app/device.ts";
@@ -80,6 +81,16 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
     state.status === "ready" &&
     !chosenHere &&
     printerNeedsLabelQuestion(state.paperMm, state.rollBarcode);
+
+  useEffect(() => {
+    speak("connect", lang);
+  }, [lang]);
+  useEffect(() => {
+    if (asking) speak("whichSticker", lang);
+  }, [asking, lang]);
+  useEffect(() => {
+    if (state.status === "asleep") speak("asleep", lang);
+  }, [state.status, lang]);
 
   const connect = (showAll = false) => {
     if (state.status === "connecting" || state.status === "printing") return;
@@ -170,7 +181,7 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
             </ol>
             <p>
               {pt("beacioPrivacy", lang)}{" "}
-              <a href="https://beacio.app/privacy" target="_blank" rel="noreferrer">
+              <a href="https://beacio.com/privacy" target="_blank" rel="noreferrer">
                 {pt("printerHelpLink", lang)}
               </a>
             </p>

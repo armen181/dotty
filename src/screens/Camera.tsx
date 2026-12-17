@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
+import { playBeep, playShutter } from "../audio/sounds.ts";
+import { speak } from "../audio/voice.ts";
 import { pt } from "../app/parentTexts.ts";
 import { currentOrientation } from "../app/picture.ts";
 import { geometryFor } from "../app/label.ts";
@@ -38,6 +40,10 @@ export function Camera() {
   const [cameraError, setCameraError] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
+
+  useEffect(() => {
+    if (cameraError) speak("cameraClosed", lang);
+  }, [cameraError, lang]);
 
   useEffect(() => {
     alive.current = true;
@@ -95,8 +101,9 @@ export function Camera() {
     const target = captureForOrientation(label, orientation, dpmm, headDots);
     const source = cropToDots(video, video.videoWidth, video.videoHeight, target.width, target.height, facing === "user");
     const dark = averageBrightness(source) < 60;
+    playShutter();
     setFlash(true);
-    await sleep(160);
+    await sleep(220);
     if (!alive.current) return;
     setFlash(false);
     finishCapture(source, dark);
@@ -104,9 +111,11 @@ export function Camera() {
 
   const onShutter = async () => {
     if (countdown !== null || cameraError) return;
+    speak("smile", lang);
     for (const n of [3, 2, 1]) {
       if (!alive.current) return;
       setCountdown(n);
+      playBeep();
       await sleep(800);
     }
     if (!alive.current) return;
@@ -202,7 +211,7 @@ export function Camera() {
       <div className="camera-frame">
         <video ref={videoRef} className={facing === "user" ? "mirror" : ""} playsInline muted autoPlay />
         {countdown !== null && (
-          <div className="countdown" aria-live="assertive">
+          <div className="countdown" key={countdown} aria-live="assertive">
             {countdown}
           </div>
         )}

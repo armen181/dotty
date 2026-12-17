@@ -80,7 +80,7 @@ export function Gate({ onPass, onFail }: GateProps) {
             0
           </button>
           <button type="button" className="gate-key gate-clear" aria-label="Clear" onClick={() => setInput("")}>
-            ×
+            C
           </button>
         </div>
         <div className="gate-tries" aria-hidden="true">

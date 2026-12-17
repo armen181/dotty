@@ -1,10 +1,41 @@
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
-import { defineConfig } from "vitest/config";
+import { defineConfig, type Plugin } from "vitest/config";
+
+function listVoiceFiles(dir = "public/voice"): string[] {
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const name of readdirSync(d)) {
+      const full = join(d, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith(".mp3")) out.push(full.replace(/^public\//, "").replace(/\\/g, "/"));
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+function voiceFilesPlugin(): Plugin {
+  const id = "virtual:voice-files";
+  const resolved = "\0" + id;
+  return {
+    name: "dotty-voice-files",
+    resolveId(source) {
+      if (source === id) return resolved;
+    },
+    load(source) {
+      if (source === resolved) return `export default ${JSON.stringify(listVoiceFiles())};`;
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    voiceFilesPlugin(),
     VitePWA({
       registerType: "prompt",
       injectRegister: null,

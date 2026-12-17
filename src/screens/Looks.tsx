@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { PhotoLook } from "../core/photoLooks.ts";
 import { PHRASES } from "../core/phrases.ts";
+import { speak } from "../audio/voice.ts";
 import { geometryFor } from "../app/label.ts";
 import { go } from "../app/nav.ts";
 import { applyPhotoLook, lookBitsFor } from "../app/photo.ts";
@@ -67,6 +68,9 @@ export function Looks() {
   useEffect(() => {
     if (!capture) go("camera");
   }, [capture]);
+  useEffect(() => {
+    if (capture?.dark) speak("tooDark", lang);
+  }, [capture?.dark, lang]);
 
   const ready = printerState.status === "ready";
   const dpmm = ready ? printerState.dpmm : capture?.dpmm ?? 8;
@@ -101,6 +105,11 @@ export function Looks() {
     colourIn: PHRASES.lookColourIn[lang],
   };
 
+  const chooseLook = (l: PhotoLook) => {
+    setLook(l);
+    speak(l === "photo" ? "lookPhoto" : l === "comic" ? "lookComic" : "lookColourIn", lang);
+  };
+
   const onContinue = () => {
     const picture = createPicture(label, capture.orientation);
     applyPhotoLook(picture, capture.source, look);
@@ -125,7 +134,7 @@ export function Looks() {
 
       <div className="roll">
         <div className={`label${label.round ? " round" : ""}`} style={labelStyle}>
-          <LookCanvas bits={bits[look]} width={geom.dotsW} height={geom.dotsH} />
+          <LookCanvas key={look} bits={bits[look]} width={geom.dotsW} height={geom.dotsH} />
         </div>
       </div>
 
@@ -138,7 +147,7 @@ export function Looks() {
             aria-label={lookName[l]}
             aria-pressed={look === l}
             data-look={l}
-            onClick={() => setLook(l)}
+            onClick={() => chooseLook(l)}
           >
             <LookCanvas bits={bits[l]} width={geom.dotsW} height={geom.dotsH} />
           </button>

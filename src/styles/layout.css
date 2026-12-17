@@ -46,7 +46,6 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .looks{grid-area:opts;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}.look{border:5px solid #fff;border-radius:22px;overflow:hidden;background:#fff;padding:0;font:inherit;font-size:16px;box-shadow:0 6px 0 rgba(43,36,64,.25)}.look.on{border-color:var(--ink)}.look canvas{width:100%;display:block;image-rendering:pixelated}
 /* draw additions */
 .btn:disabled{opacity:.4}
-.draw{position:relative}
 .tray-backdrop{position:fixed;inset:0;z-index:40}
 .tray{position:fixed;left:50%;bottom:calc(var(--btn) + 30px + var(--safe-b));transform:translateX(-50%);z-index:41;background:#fff;border:4px solid var(--ink);border-radius:34px;box-shadow:0 8px 0 rgba(43,36,64,.22);padding:14px;display:grid;gap:12px;max-width:calc(100vw - 24px)}
 .tray-row{display:flex;gap:10px;align-items:center;justify-content:center}
@@ -55,9 +54,10 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .size-choice.on{background:#FFF3B0;border-color:var(--ink);transform:translateY(-2px)}
 .crayon-sheet{left:calc(12px + var(--safe-l));transform:none;grid-template-columns:repeat(4,54px);gap:8px;padding:12px}
 .crayon-sheet .crayon{width:54px;height:56px}
-.draw.big{display:block;padding:0}
-.draw.big>.top,.draw.big>.crayons,.draw.big>.tools{display:none}
-.draw.big .stage{position:fixed;inset:0;padding:calc(12px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l))}
+.screen.draw{position:fixed}
+.draw.big-paper{display:block;padding:0}
+.draw.big-paper>.top,.draw.big-paper>.crayons,.draw.big-paper>.tools{display:none}
+.draw.big-paper .stage{position:fixed;inset:0;padding:calc(12px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l))}
 .big-controls{position:fixed;inset:0;pointer-events:none;z-index:30}
 .big-controls .float{--btn:64px;position:absolute;bottom:calc(12px + var(--safe-b));pointer-events:auto;opacity:.9;transition:opacity .15s}
 .draw.drawing .big-controls .float{opacity:.25;pointer-events:none}
@@ -289,9 +289,10 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .parent-card a{color:#2E7BFF;font-weight:800}
 .parent-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .parent-btn{font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;min-height:44px}
-.parent-btn.go{background:#2FD07A;border-color:#1B9A57;color:#fff}
-.parent-btn.danger{background:#FF6B5E;border-color:#C23F34;color:#fff}
-.parent-btn:disabled{opacity:.45}
+.parent-btn.go{background:#2FD07A;border-color:#1B9A57;color:var(--ink);font-weight:900}
+.parent-btn.danger{background:#FF6B5E;border-color:#C23F34;color:var(--ink);font-weight:900}
+.parent-btn:disabled{opacity:1;background:#F4EEFF;border-color:#C9C2DD;color:var(--ink)}
+.parent-btn.go:disabled{background:#BFF1D8;border-color:#7FD3AA;color:var(--ink)}
 .parent-status{font-weight:900}
 .parent-ok{color:#148A5E;font-weight:900}
 .parent-error{color:#C23F34;font-weight:900}
@@ -312,4 +313,46 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
 .parent-steps{margin:0;padding-left:22px;display:grid;gap:6px;line-height:1.4}
 @media (orientation:landscape) and (max-height:499px){
   .parent-label-choices{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+/* phase 9 joy */
+.screen-swap{position:fixed;inset:0}
+.screen-wipe{position:fixed;inset:0;z-index:75;pointer-events:none}
+.btn,.card,.big,.parent-btn,.shutter,.gate-key,.size-choice,.stamp-choice,.crayon,.pic-card,.confirm-btn{transition:transform 180ms var(--spring),box-shadow 180ms var(--spring),border-color 120ms ease,background 120ms ease}
+.btn:active,.card:active,.big:active,.parent-btn:active,.shutter:active,.gate-key:active,.size-choice:active,.stamp-choice:active,.confirm-btn:active{transform:translateY(5px)}
+.btn:active,.size-choice:active,.stamp-choice:active{box-shadow:0 1px 0 var(--d,#c9c2dd)}
+.card:active{box-shadow:0 4px 0 var(--d)}
+.big:active{box-shadow:0 3px 0 #1B9A57}
+.parent-btn:active{box-shadow:0 2px 0 rgba(43,36,64,.3)}
+.btn.on{animation:tool-pick 260ms var(--spring)}
+.crayon.on i{animation:crayon-jump 260ms var(--spring)}
+.crayon:active{transform:none}
+.tray{animation:tray-open 280ms var(--spring) both}
+.tray .btn,.tray .size-choice,.tray .crayon,.stamp-tab{animation:tray-item 240ms var(--spring) both}
+.tray .btn:nth-child(2),.tray .size-choice:nth-child(2){animation-delay:30ms}
+.tray .btn:nth-child(3),.tray .size-choice:nth-child(3){animation-delay:60ms}
+.tray .btn:nth-child(4){animation-delay:90ms}
+.tray-backdrop{animation:soft-in 200ms ease both}
+.sheet-backdrop{animation:soft-in 200ms ease both}
+.sim-preview{animation-duration:200ms}
+.sheet.shake{animation:blocked-shake 240ms ease-in-out}
+.sheet.undo-tilt{animation:page-tilt 260ms var(--spring)}
+.spin-arrow img{animation:arrow-spin 260ms var(--spring)}
+.printing[data-stage="done"] .printing-stage #body{animation:dotty-proud-jump 1.6s var(--spring)}
+.printing[data-stage="done"] .print-strip{position:fixed;left:50%;top:50%;width:min(44vmin,52vw);transform:translate(-50%,-50%);animation:label-tear 1.6s var(--spring) both;z-index:20}
+.problem-bubble{animation:bubble-grow 500ms var(--spring) both}
+.problem-bubble img{animation:icon-nod 2s ease-in-out 500ms infinite}
+.countdown{animation:countdown-pop 800ms var(--spring) both}
+.camera-flash{animation:flash-out 250ms ease-out both}
+.look.on{transform:translateY(-6px)}
+.looks-screen .label canvas{animation:look-fade 220ms ease both}
+.look{transition:transform 220ms var(--spring),border-color 120ms ease}
+.looks-screen .label{transition:none}
+.print-strip{transition:none}
+/* reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .screen-wipe{animation:reduced-fade 200ms linear!important}
+  .dotty-zzz,.particle-canvas{display:none!important}
+  .printing[data-stage="done"] .print-strip{animation:reduced-fade 200ms linear both!important}
+  .crayon.on i,.btn.on,.tray,.tray *,.sheet.shake,.sheet.undo-tilt,.spin-arrow img{animation:none!important}
 }

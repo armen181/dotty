@@ -523,7 +523,7 @@ export function Parents() {
           </ol>
           <p>
             {pt("beacioPrivacy", lang)}{" "}
-            <a href="https://beacio.app/privacy" target="_blank" rel="noreferrer">
+            <a href="https://beacio.com/privacy" target="_blank" rel="noreferrer">
               {pt("printerHelpLink", lang)}
             </a>
           </p>

@@ -48,3 +48,5 @@
 
 .btn.go { --c: var(--go-face); --d: var(--go-edge); }
 .btn.stop { --c: var(--stop-face); --d: var(--stop-edge); }
+
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--soft:cubic-bezier(.22,1,.36,1)}

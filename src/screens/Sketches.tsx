@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { INKS } from "../core/inks.ts";
 import { PHRASES } from "../core/phrases.ts";
+import { speak } from "../audio/voice.ts";
 import { go } from "../app/nav.ts";
 import { createPicture } from "../app/picture.ts";
 import {
@@ -43,6 +44,7 @@ export function Sketches() {
   const openRandom = () => {
     const list = (sketches ?? []).filter((s) => s.category === category);
     if (!list.length) return;
+    speak("surprise", lang);
     void openSketch(list[Math.floor(Math.random() * list.length)]);
   };
 
@@ -64,7 +66,10 @@ export function Sketches() {
                 aria-label={PHRASES[c][lang]}
                 data-category={c}
                 className={`cat${category === c ? " on" : ""}`}
-                onClick={() => setCategory(c)}
+                onClick={() => {
+                  setCategory(c);
+                  speak(c, lang);
+                }}
               >
                 {first ? <img src={`/sketches/${first.file}`} alt="" draggable={false} /> : null}
               </button>

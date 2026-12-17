@@ -18,3 +18,58 @@
 @keyframes card-wobble{from{transform:rotate(calc(var(--tilt,0deg) - 2.2deg))}to{transform:rotate(calc(var(--tilt,0deg) + 2.2deg))}}
 @keyframes ring-fill{from{stroke-dashoffset:195}to{stroke-dashoffset:0}}
 @keyframes gate-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* phase 9 motion */
+@keyframes screen-in{from{clip-path:circle(0 at var(--tx,50%) var(--ty,50%))}to{clip-path:circle(150% at var(--tx,50%) var(--ty,50%))}}
+@keyframes reduced-fade{from{opacity:0}to{opacity:1}}
+@keyframes soft-in{from{opacity:0}to{opacity:1}}
+@keyframes tool-pick{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(6deg)}100%{transform:translateY(-4px) rotate(0)}}
+@keyframes crayon-jump{0%{transform:translateY(14px)}100%{transform:translateY(10px)}}
+@keyframes tray-open{from{transform:translate(-50%,40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.crayon-sheet{animation:tray-left-open 280ms var(--spring) both}
+@keyframes tray-left-open{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes tray-item{from{transform:translateY(16px) scale(.92);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes blocked-shake{0%,100%{transform:translateX(0)}16%{transform:translateX(-6px)}33%{transform:translateX(6px)}50%{transform:translateX(-6px)}66%{transform:translateX(6px)}83%{transform:translateX(-6px)}}
+@keyframes page-tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-1deg)}}
+@keyframes arrow-spin{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+@keyframes dotty-proud-jump{0%,100%{transform:translateY(0)}15%{transform:translateY(-30px)}35%{transform:translateY(0)}55%{transform:translateY(-30px)}75%{transform:translateY(0)}}
+@keyframes label-tear{0%{transform:translate(-50%,100px) rotate(0) scale(.5);opacity:.7}50%{transform:translate(-50%,-50%) rotate(4deg) scale(1.05)}100%{transform:translate(-50%,-50%) rotate(4deg) scale(1.15);opacity:1}}
+@keyframes bubble-grow{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes icon-nod{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes countdown-pop{from{transform:scale(2);opacity:0}30%{opacity:1}to{transform:scale(1);opacity:0}}
+@keyframes flash-out{from{opacity:.9}to{opacity:0}}
+@keyframes look-fade{from{opacity:0}to{opacity:1}}
+@keyframes card-rise{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes card-tilt{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes card-grow{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes card-crumple{to{transform:scale(.3) translateY(60px) rotate(200deg);opacity:0}}
+@keyframes dotty-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.03)}}
+@keyframes dotty-blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
+@keyframes zzz-rise{0%{transform:translate(0,6px);opacity:0}30%{opacity:1}100%{transform:translate(10px,-16px);opacity:0}}
+@keyframes dotty-paper-out{0%,100%{transform:translateY(0)}50%{transform:translateY(12px)}}
+/* phase 9 CSS hooks */
+.home .card{animation:card-rise 450ms var(--spring) both}
+.home .card:nth-child(2){animation-delay:90ms}
+.home .card:nth-child(3){animation-delay:180ms}
+.home .card img{animation:card-tilt 3s ease-in-out infinite alternate}
+.home .card:nth-child(2) img{animation-delay:-1s}
+.home .card:nth-child(3) img{animation-delay:-2s}
+.home .card.pulse{animation:card-grow 900ms ease-in-out 2}
+.dotty-asleep #body{animation:dotty-breathe 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.dotty-zzz{animation:zzz-rise 2s linear infinite}
+.dotty-happy #eyes{animation:dotty-blink 4.5s linear infinite;transform-box:fill-box;transform-origin:center}
+.dotty-proud #paper{animation:dotty-paper-out 1s ease-out infinite}
+.dotty-work #body{animation:dotty-shake .35s linear infinite}
+.dotty-work #bulb{animation:bulb-blink .5s steps(2) infinite}
+.dotty-rub{animation:dotty-rub .5s ease-in-out infinite}
+.dotty-jump{animation:dotty-jump .7s ease-in-out infinite}
+.gallery-grid.throw-mode .pic-card{animation:card-wobble .3s ease-in-out infinite alternate}
+.pic-card.thrown{animation:card-crumple 450ms ease-in forwards!important}
+@keyframes card-wobble{from{transform:rotate(calc(var(--tilt,0deg) - 1.5deg))}to{transform:rotate(calc(var(--tilt,0deg) + 1.5deg))}}
+@keyframes dotty-shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-1.5px,0)}50%{transform:translate(1.5px,0)}75%{transform:translate(-1px,0)}}
+@keyframes fly-to-dotty{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}50%{transform:translate(calc(25vw - 43px),calc(-25vh + 43px - 110px)) scale(1)}100%{transform:translate(calc(50vw - 86px),calc(-50vh + 86px)) scale(1.1);opacity:0}}
+.dotty-proud #paper{animation:paper-out 1s ease-out infinite}
+@keyframes paper-out{0%{transform:translateY(0)}60%{transform:translateY(14%)}100%{transform:translateY(0)}}
+
+
+.wipe-circle{animation:wipe-circle 420ms var(--soft) forwards}
+@keyframes wipe-circle{from{r:0}to{r:var(--wipe-r)}}

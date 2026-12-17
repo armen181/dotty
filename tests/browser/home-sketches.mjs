@@ -59,6 +59,7 @@ try {
   for (const l of homeLayouts) {
     const { context, page } = await newPage(l.size[0], l.size[1]);
     await page.locator(".screen.home").waitFor();
+    await page.waitForTimeout(600);
     if (l.gear) near(await boxOf(page.getByRole("button", { name: "For grown-ups" })), l.gear, 4, "gear");
     if (l.dotty) near(await boxOf(page.getByRole("button", { name: "Dotty" })), l.dotty, 4, "dotty");
     if (l.pics) near(await boxOf(page.getByRole("button", { name: "My pictures" })), l.pics, 4, "pics");

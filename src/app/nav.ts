@@ -16,6 +16,10 @@ export type Screen = (typeof SCREENS)[number];
 
 let leftHome = false;
 
+function commitScreen(screen: Screen): void {
+  useApp.getState().setScreen(screen);
+}
+
 export function go(screen: Screen): void {
   const current = useApp.getState().screen;
   if (screen === current) return;
@@ -29,14 +33,14 @@ export function go(screen: Screen): void {
     history.pushState({ dotty: true }, "");
     leftHome = true;
   }
-  useApp.getState().setScreen(screen);
+  commitScreen(screen);
 }
 
 /** Listens for the Android back button; one entry was pushed when leaving home. */
 export function installBackHandler(): () => void {
   const onPop = () => {
     leftHome = false;
-    useApp.getState().setScreen("home");
+    commitScreen("home");
   };
   addEventListener("popstate", onPop);
   return () => removeEventListener("popstate", onPop);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { PHRASES, type Lang } from "../core/phrases.ts";
+import { speak } from "../audio/voice.ts";
 import type { Sketch } from "../app/sketches.ts";
 import {
   letters,
@@ -41,6 +42,7 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
   };
 
   const chooseChar = async (char: string) => {
+    if (tab === "letters") speak(char, lang, { recordingOnly: true });
     const sticker = await makeLetterSticker(char);
     onChooseSticker(sticker, char);
   };
@@ -65,7 +67,10 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
               aria-label={tabLabel(c)}
               title={tabLabel(c)}
               className={`stamp-tab${tab === c ? " on" : ""}`}
-              onClick={() => setTab(c)}
+              onClick={() => {
+                setTab(c);
+                speak(c, lang);
+              }}
             >
               {first ? <img src={`/sketches/${first.file}`} alt="" draggable={false} /> : null}
             </button>
@@ -80,7 +85,10 @@ export function StampTray({ lang, size, onChooseSticker, onChooseSize }: StampTr
             aria-label={tabLabel(t)}
             title={tabLabel(t)}
             className={`stamp-tab${tab === t ? " on" : ""}`}
-            onClick={() => setTab(t)}
+            onClick={() => {
+              setTab(t);
+              speak(t, lang);
+            }}
           >
             <span aria-hidden="true">{t === "letters" ? "A" : "1"}</span>
           </button>

@@ -90,6 +90,7 @@ try {
     const page = await context.newPage();
     await gotoApp(page, preview.url);
     await enterDraw(page);
+    await page.waitForTimeout(300);
 
     const pageBox = await boxOf(page.locator(".screen.draw .sheet"));
     near(pageBox, layout.page, 4, `${layout.name} page`);
@@ -202,7 +203,7 @@ try {
     await gotoApp(page, preview.url);
     await enterDraw(page);
     await page.getByRole("button", { name: "Big paper", exact: true }).click();
-    await page.locator(".screen.draw.big").waitFor();
+    await page.locator(".screen.draw.big-paper").waitFor();
     const bigBox = await boxOf(page.locator(".screen.draw .sheet"));
     assert.ok(Math.abs(bigBox.x - 12) <= 2, `big paper left margin ${bigBox.x}`);
     assert.ok(Math.abs(bigBox.width - 366) <= 4, `big paper width ${bigBox.width}`);
@@ -221,7 +222,7 @@ try {
     await sheet.getByRole("button", { name: "blue" }).click();
     assert.equal(await sheet.count(), 0, "crayon sheet closes");
     await page.locator(".big-controls .float.right").click();
-    assert.equal(await page.locator(".screen.draw.big").count(), 0, "left big paper");
+    assert.equal(await page.locator(".screen.draw.big-paper").count(), 0, "left big paper");
     await context.close();
     console.log("big paper ok");
   }

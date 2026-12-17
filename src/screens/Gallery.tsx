@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
+import { playCrumple } from "../audio/sounds.ts";
+import { speak } from "../audio/voice.ts";
 import { go } from "../app/nav.ts";
 import { createPicture } from "../app/picture.ts";
 import { useApp } from "../app/store.ts";
@@ -48,12 +50,14 @@ function ThumbCard({
   record,
   throwMode,
   opening,
+  throwingId,
   onOpen,
   onAskThrow,
 }: {
   record: SavedPicture;
   throwMode: boolean;
   opening: boolean;
+  throwingId: string | null;
   onOpen: (record: SavedPicture) => void;
   onAskThrow: (record: SavedPicture) => void;
 }) {
@@ -67,7 +71,7 @@ function ThumbCard({
   return (
     <button
       type="button"
-      className={`pic-card${opening ? " growing" : ""}`}
+      className={`pic-card${opening ? " growing" : ""}${throwingId === record.id ? " thrown" : ""}`}
       style={{ "--tilt": `${tilt}deg` } as CSSProperties}
       data-id={record.id}
       aria-label="Saved picture"
@@ -89,6 +93,7 @@ export function Gallery() {
   const [askDelete, setAskDelete] = useState<SavedPicture | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [showFull, setShowFull] = useState(false);
+  const [throwingId, setThrowingId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const list = await listPictures();
@@ -97,8 +102,9 @@ export function Gallery() {
       setShowFull(true);
       setThrowMode(true);
       setGalleryFullNotice(false);
+      speak("galleryFull", lang);
     }
-  }, [galleryFullNotice, setGalleryFullNotice]);
+  }, [galleryFullNotice, setGalleryFullNotice, lang]);
 
   useEffect(() => {
     void refresh();
@@ -124,9 +130,20 @@ export function Gallery() {
 
   const confirmDelete = async () => {
     if (!askDelete) return;
-    await deletePicture(askDelete.id);
+    const id = askDelete.id;
+    speak("yes", lang);
+    playCrumple();
+    setThrowingId(id);
+    await new Promise((r) => setTimeout(r, 450));
+    await deletePicture(id);
+    setThrowingId(null);
     setAskDelete(null);
     await refresh();
+  };
+
+  const keepDelete = () => {
+    speak("keep", lang);
+    setAskDelete(null);
   };
 
   if (records === null) return <main className="screen gallery" data-screen="gallery" />;
@@ -146,7 +163,11 @@ export function Gallery() {
               label={throwMode ? PHRASES.keep[lang] : PHRASES.throwAway[lang]}
               selected={throwMode}
               data-action="trash-mode"
-              onClick={() => setThrowMode((v) => !v)}
+              onClick={() => {
+                const next = !throwMode;
+                setThrowMode(next);
+                if (next) speak("throwAway", lang);
+              }}
             />
           )}
         </div>
@@ -170,7 +191,10 @@ export function Gallery() {
             className="card gallery-draw"
             style={{ "--c": "#FFB300", "--d": "#C98700" } as CSSProperties}
             aria-label={PHRASES.draw[lang]}
-            onClick={startDraw}
+            onClick={() => {
+              speak("draw", lang);
+              startDraw();
+            }}
           >
             <img src="/icons/1F58D.svg" alt="" draggable={false} />
             <span>{PHRASES.draw[lang]}</span>
@@ -184,8 +208,12 @@ export function Gallery() {
               record={r}
               throwMode={throwMode}
               opening={openingId === r.id}
+              throwingId={throwingId}
               onOpen={(rec) => void openSaved(rec)}
-              onAskThrow={setAskDelete}
+              onAskThrow={(rec) => {
+                setAskDelete(rec);
+                speak("throwAway", lang);
+              }}
             />
           ))}
         </div>
@@ -216,7 +244,7 @@ export function Gallery() {
                 className="confirm-btn heart"
                 aria-label={PHRASES.keep[lang]}
                 data-action="keep"
-                onClick={() => setAskDelete(null)}
+                onClick={keepDelete}
               >
                 <HeartIcon />
               </button>
