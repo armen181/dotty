@@ -359,3 +359,6 @@ background-color:var(--world);background-image:radial-gradient(rgba(255,255,255,
   .printing[data-stage="done"] .print-strip{animation:reduced-fade 200ms linear both!important}
   .crayon.on i,.btn.on,.tray,.tray *,.sheet.shake,.sheet.undo-tilt,.spin-arrow img{animation:none!important}
 }
+
+.parent-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;background:#FFF3B0;border-radius:16px;padding:12px;font-weight:800}
+.parent-notice p{flex:1 1 220px}

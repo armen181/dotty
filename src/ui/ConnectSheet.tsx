@@ -94,7 +94,7 @@ export function ConnectSheet({ onClose }: { onClose: () => void }) {
 
   const connect = (showAll = false) => {
     if (state.status === "connecting" || state.status === "printing") return;
-    if (state.status === "asleep") {
+    if (!showAll && (state.status === "asleep" || printer.hasDevice())) {
       void printer.reopen();
       return;
     }

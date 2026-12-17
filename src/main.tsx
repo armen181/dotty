@@ -10,9 +10,11 @@ import { App } from "./app/App.tsx";
 import { installBackHandler } from "./app/nav.ts";
 import { requestAppFullscreen } from "./app/device.ts";
 import { useApp } from "./app/store.ts";
+import { listenForInstallPrompt } from "./app/install.ts";
 import { playClick, unlockAudio } from "./audio/sounds.ts";
 
 installBackHandler();
+listenForInstallPrompt();
 
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("contextmenu", (e) => e.preventDefault());

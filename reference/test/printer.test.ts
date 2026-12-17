@@ -45,6 +45,19 @@ describe("PrinterService with a simulated B1", () => {
     await s.disconnect();
   }, 30_000);
 
+  it("remembers a chosen device for silent reconnect without a list", async () => {
+    const link = simulatedLink();
+    const s = new PrinterService(link);
+    expect(s.hasDevice()).toBe(false);
+    await s.connect();
+    expect(s.hasDevice()).toBe(true);
+    await s.disconnect();
+    expect(s.getState().status).toBe("off");
+    expect(await s.reopen()).toBe(true);
+    expect(s.getState().status).toBe("ready");
+    await s.disconnect();
+  }, 30_000);
+
   it("maps an open lid to a child-friendly problem and recovers", async () => {
     const link = simulatedLink();
     const s = new PrinterService(link);

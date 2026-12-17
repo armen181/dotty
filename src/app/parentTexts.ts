@@ -151,6 +151,25 @@ export const PARENT_TEXTS = {
     ru: "Пожалуйста, откройте эту страницу в Safari.",
     de: "Bitte öffne diese Seite in Safari.",
   },
+  ios7Days: {
+    en: "Safari on iPhone and iPad may remove pictures after about 7 days without opening the app. Save the ones you want to keep with Save all as files.",
+    hy: "iPhone-ի և iPad-ի Safari-ն կարող է նկարները հեռացնել մոտ 7 օր հավելված չբացելուց հետո։ Պահպանե՛ք անհրաժեշտ նկարները «Պահել բոլորը որպես ֆայլ» կոճակով։",
+    ru: "Safari на iPhone и iPad может удалить картинки примерно через 7 дней без открытия приложения. Сохраните нужные через «Сохранить все в файлы».",
+    de: "Safari auf iPhone und iPad kann Bilder nach etwa 7 Tagen ohne Öffnen der App entfernen. Sichere wichtige Bilder mit „Alle als Dateien speichern“.",
+  },
+  ok: { en: "OK", hy: "Լավ", ru: "Хорошо", de: "OK" },
+  installApp: {
+    en: "Install the app",
+    hy: "Տեղադրել հավելվածը",
+    ru: "Установить приложение",
+    de: "App installieren",
+  },
+  installHint: {
+    en: "Install Dotty on this device for full-screen drawing without the browser bars.",
+    hy: "Տեղադրե՛ք Dotty-ն այս սարքում՝ ամբողջ էկրանով նկարելու համար։",
+    ru: "Установите Dotty на это устройство, чтобы рисовать на весь экран без панелей браузера.",
+    de: "Installiere Dotty auf diesem Gerät, um im Vollbild ohne Browserleisten zu zeichnen.",
+  },
   about: { en: "About", hy: "Մեր մասին", ru: "О приложении", de: "Über" },
   privacy: {
     en: "Drawings and photos stay on this device. The app sends nothing to us or to anyone else. Pictures go only to your own printer.",

@@ -28,6 +28,7 @@ export function Preview() {
   const [copies, setCopies] = useState(1);
   const [connectOpen, setConnectOpen] = useState(false);
   const pendingPrint = useRef<string | null>(null);
+  const lastPreviewKey = useRef<string | null>(null);
   const [, setClock] = useState(0);
 
   const ready = printerState.status === "ready";
@@ -81,6 +82,13 @@ export function Preview() {
   const count = Math.min(copies, maxCopies);
   const locked = printingNow || printLockedUntil > Date.now();
   const paramsKey = `${label.id}:${label.widthMm}:${label.heightMm}:${label.round}:${dpmm}:${headDots}`;
+  useEffect(() => {
+    if (lastPreviewKey.current !== null && lastPreviewKey.current !== paramsKey) {
+      playMagic();
+      speak("preview", lang);
+    }
+    lastPreviewKey.current = paramsKey;
+  }, [paramsKey, lang]);
 
   const startPrint = useCallback(() => {
     if (!picture) return;
@@ -204,6 +212,7 @@ function PreviewLabel({
   dpmm: number;
   headDots: number;
 }) {
+  const lang = useApp((s) => s.lang);
   const colorsRef = useRef<HTMLCanvasElement>(null);
   const dotsRef = useRef<HTMLCanvasElement>(null);
   const [progress, setProgress] = useState(0);
@@ -303,7 +312,7 @@ function PreviewLabel({
         className="label-hit"
         role="button"
         tabIndex={0}
-        aria-label="Preview sticker"
+        aria-label={PHRASES.preview[lang]}
         onClick={toggle}
         onKeyDown={onKeyDown}
       />

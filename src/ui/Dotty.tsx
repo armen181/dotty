@@ -13,6 +13,7 @@ type DottyProps = {
 export function Dotty({ mood = "happy", className = "", showPaper = true, bulbColor }: DottyProps) {
   const asleep = mood === "asleep";
   const blinkDelay = useRef(`-${(Math.random() * 5).toFixed(2)}s`).current;
+  const blinkDuration = useRef(`${(3 + Math.random() * 3).toFixed(2)}s`).current;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -36,7 +37,7 @@ export function Dotty({ mood = "happy", className = "", showPaper = true, bulbCo
           <circle cx="50" cy="97" r="9" />
           <circle cx="150" cy="97" r="9" />
         </g>
-        <g id="eyes" fill="#2B2440" style={{ display: asleep ? "none" : undefined, animationDelay: blinkDelay }}>
+        <g id="eyes" fill="#2B2440" style={{ display: asleep ? "none" : undefined, animationDelay: blinkDelay, animationDuration: blinkDuration }}>
           <ellipse cx="72" cy="80" rx="10" ry="13" />
           <ellipse cx="128" cy="80" rx="10" ry="13" />
           <g fill="#fff">

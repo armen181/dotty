@@ -267,7 +267,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
           <Dotty mood="needsHelp" className="printing-dotty needs-help" />
           <p className="sr-only">{PHRASES[info.voice][lang]}</p>
           {tooHotLeft > 0 && (
-            <div className="too-hot-wait" aria-label={`Wait ${tooHotLeft} seconds`}>
+            <div className="too-hot-wait" aria-label={`${PHRASES.tooHot[lang]} ${tooHotLeft}`}>
               <div className="wait-bar">
                 <i style={{ width: `${(tooHotLeft / (info.wait ?? 20)) * 100}%` }} />
               </div>

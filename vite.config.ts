@@ -56,6 +56,16 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,woff2,svg,json}"],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
+        runtimeCaching: [
+          {
+            urlPattern: /\/voice\/.*\.mp3$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "dotty-voice",
+              expiration: { maxEntries: 200 },
+            },
+          },
+        ],
       },
     }),
   ],

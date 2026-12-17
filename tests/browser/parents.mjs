@@ -436,13 +436,53 @@ try {
       await page.locator('main[data-screen="parents"]').waitFor({ timeout: 3000 });
     }
     // Sideways/tablet parents screenshots.
+    // Install is offered only in the parents area on non-Apple devices.
+    await page.evaluate(() => {
+      window.__installPrompted = false;
+      const e = new Event("beforeinstallprompt", { cancelable: true });
+      e.prompt = async () => {
+        window.__installPrompted = true;
+      };
+      e.userChoice = Promise.resolve({ outcome: "accepted" });
+      window.dispatchEvent(e);
+    });
+    const installBtn = page.locator('[data-action="install"]');
+    await installBtn.waitFor({ timeout: 2000 });
+    await installBtn.click();
+    assert.equal(await page.evaluate(() => window.__installPrompted), true, "install prompt called");
+    assert.equal(await page.locator(".screen.home [data-action=install]").count(), 0, "install only in parents");
     await page.setViewportSize({ width: 844, height: 340 });
     await page.waitForTimeout(100);
     await page.screenshot({ path: join(screenshotDir(), "phase8-parents-844x340.png") });
     await page.setViewportSize({ width: 1180, height: 746 });
     await page.waitForTimeout(100);
     await page.screenshot({ path: join(screenshotDir(), "phase8-parents-1180x746.png") });
-    console.log("four languages at 360 px and parents layout ok");
+    console.log("four languages at 360 px, parents layout and install offer ok");
+    await context.close();
+  }
+  // iPhone/iPad: 7-day Safari notice shown once, then dismissed.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 664 },
+      hasTouch: true,
+      isMobile: true,
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    });
+    const page = await context.newPage();
+    await gotoApp(page, preview.url);
+    await openParents(page);
+    const notice = page.locator(".parent-notice");
+    await notice.waitFor();
+    assert.ok((await notice.textContent()).includes("7 days"), "Safari 7-day notice shown");
+    await notice.getByRole("button", { name: "OK" }).click();
+    assert.equal(await page.locator(".parent-notice").count(), 0);
+    await page.locator(".parents-top .btn").click();
+    await page.locator(".screen.home").waitFor();
+    await page.getByRole("button", { name: "For grown-ups" }).click();
+    await page.locator('main[data-screen="parents"]').waitFor();
+    assert.equal(await page.locator(".parent-notice").count(), 0, "notice told only once");
+    console.log("iPhone 7-day notice shown once ok");
     await context.close();
   }
   console.log("phase 8 screenshots saved to", screenshotDir());

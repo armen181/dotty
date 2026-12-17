@@ -3,6 +3,8 @@ import type { CSSProperties } from "react";
 import { INKS } from "../core/inks.ts";
 import { bitmapToRgba, type Bitmap1 } from "../core/printPipeline.ts";
 import { APP_VERSION } from "../app/constants.ts";
+import { isApple } from "../app/device.ts";
+import { useInstallAvailable, promptInstall } from "../app/install.ts";
 import { geometryFor, LABELS, normaliseLabel, rememberLabelForRoll, type Label } from "../app/label.ts";
 import { go } from "../app/nav.ts";
 import { pt } from "../app/parentTexts.ts";
@@ -146,6 +148,23 @@ export function Parents() {
   const [savedCount, setSavedCount] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busyPictures, setBusyPictures] = useState(false);
+  const installAvailable = useInstallAvailable();
+  const apple = isApple();
+  const [iosNotice, setIosNotice] = useState(() => {
+    try {
+      return isApple() && localStorage.getItem("dotty.iosNoticeSeen") !== "1";
+    } catch {
+      return false;
+    }
+  });
+  const dismissIosNotice = () => {
+    try {
+      localStorage.setItem("dotty.iosNoticeSeen", "1");
+    } catch {
+      // ignore
+    }
+    setIosNotice(false);
+  };
 
   const refreshCount = useCallback(async () => {
     const list = await listPictures();
@@ -475,6 +494,14 @@ export function Parents() {
 
         <section className="parent-card">
           <h2>{pt("pictures", lang)}</h2>
+          {iosNotice && (
+            <div className="parent-notice" role="status">
+              <p>{pt("ios7Days", lang)}</p>
+              <button type="button" className="parent-btn" onClick={dismissIosNotice}>
+                {pt("ok", lang)}
+              </button>
+            </div>
+          )}
           <p>{pt("savedCount", lang)}: {savedCount ?? "…"}</p>
           {storageError && <p className="parent-error">{pt("storageFull", lang)}</p>}
           <div className="parent-row">
@@ -528,6 +555,23 @@ export function Parents() {
             </a>
           </p>
         </section>
+
+        {!apple && installAvailable && (
+          <section className="parent-card">
+            <h2>{pt("installApp", lang)}</h2>
+            <p>{pt("installHint", lang)}</p>
+            <div className="parent-row">
+              <button
+                type="button"
+                className="parent-btn go"
+                data-action="install"
+                onClick={() => void promptInstall()}
+              >
+                {pt("installApp", lang)}
+              </button>
+            </div>
+          </section>
+        )}
 
         <section className="parent-card">
           <h2>{pt("about", lang)}</h2>

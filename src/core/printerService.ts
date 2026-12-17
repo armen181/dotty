@@ -145,6 +145,10 @@ export class PrinterService {
   }
 
   getState = (): PrinterState => this.state;
+  /** True once a device has been chosen in this page visit (or restored after a reload). */
+  hasDevice(): boolean {
+    return !!this.link?.hasDevice();
+  }
   subscribe = (fn: (s: PrinterState) => void): (() => void) => {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
