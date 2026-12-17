@@ -1,0 +1,50 @@
+:root {
+  --ink: #2B2440;
+  --paper: #fff;
+
+  --btn-face: #FFFFFF;
+  --btn-edge: #C9C2DD;
+  --go-face: #2FD07A;
+  --go-edge: #1B9A57;
+  --stop-face: #FF6B5E;
+  --stop-edge: #C23F34;
+  --selected-face: #FFF3B0;
+
+  --radius-button: 22px;
+  --radius-card: 34px;
+  --radius-page: 18px;
+  --radius-dialog: 34px;
+
+  --button-border: 4px solid #fff;
+  --page-shadow: 0 0 0 6px #fff, 0 10px 0 6px rgba(43, 36, 64, .16);
+  --font: "Nunito Variable", "Noto Sans Armenian Variable", system-ui, sans-serif;
+  --weight: 800;
+  --weight-title: 900;
+
+  --size-card-title: clamp(22px, 6vmin, 40px);
+  --size-print: 30px;
+  --size-small: 16px;
+
+  --world-home: #4FC3F7;
+  --world-sketches: #22C98B;
+  --world-draw: #FFC93C;
+  --world-camera: #FF8A7A;
+  --world-looks: #FF8A7A;
+  --world-preview: #9C8CFF;
+  --world-printing: #9C8CFF;
+  --world-gallery: #FF9FCB;
+  --world-parents: #FFF6E5;
+}
+
+[data-screen="home"] { --world: var(--world-home); }
+[data-screen="sketches"] { --world: var(--world-sketches); }
+[data-screen="draw"] { --world: var(--world-draw); }
+[data-screen="camera"] { --world: var(--world-camera); }
+[data-screen="looks"] { --world: var(--world-looks); }
+[data-screen="preview"] { --world: var(--world-preview); }
+[data-screen="printing"] { --world: var(--world-printing); }
+[data-screen="gallery"] { --world: var(--world-gallery); }
+[data-screen="parents"] { --world: var(--world-parents); }
+
+.btn.go { --c: var(--go-face); --d: var(--go-edge); }
+.btn.stop { --c: var(--stop-face); --d: var(--stop-edge); }
