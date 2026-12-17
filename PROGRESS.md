@@ -12,5 +12,5 @@ Tracks completion of the phases in `SPEC.md` section 19.
 | 6 Camera | Implemented | 5e986d0 | Fake camera capture/countdown/mirror, three looks, file fallback + dark warning, photo/colour-in into Draw; vision layout issues fixed. | |
 | 7 Saving | Implemented | 5e986d0 | idb-keyval pictures, autosave/leave/visibility, gallery cards/tilt/throw confirm, full state, PWA offline precache, _headers; vision confirm issue fixed. | |
 | 8 Parents and languages | Implemented | 5e986d0 | Hold-gate + multiplication, all parent settings persisted in versioned JSON, test print, save all/delete all, four languages, i18n phrase labels, parents texts; vision pending. | |
-| 9 Joy | Not started | | |
-| 10 Real devices | Not started | | Needs real hardware |
+| 9 Joy | Implemented | f764055 | All A1-A25 animations, Web Audio S1-S14 effects, voice fallback with build-time recording manifest, Dotty moods, reduced-motion support and particles; joy Playwright suite passes. | |
+| 10 Real devices | Needs hardware | | Checklist prepared in docs/real-device-checklist.md; requires real B1/B21, iPhone/iPad and Android hardware. |
