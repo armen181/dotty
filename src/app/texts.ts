@@ -5,7 +5,7 @@ import type { Picture } from "./picture.ts";
 
 /** At least this much of a box stays on the page, so it can always be grabbed back. */
 const KEEP_PX = 8 * DOC_PX_PER_MM;
-const NEW_WIDTH_SHARE = 0.6;
+const NEW_WIDTH_SHARE = 0.9;
 
 let scratch: CanvasRenderingContext2D | null = null;
 const measureCtx = () => (scratch ??= document.createElement("canvas").getContext("2d")!);
@@ -76,6 +76,11 @@ export function commitText(picture: Picture, before: TextBox | null, after: Text
   picture.engine.pushUndo(() => place(picture, id, before, index));
 }
 
+/** A box that was never finished (closed empty): gone, with nothing to undo. */
+export function dropTextLive(picture: Picture, id: string): void {
+  place(picture, id, null, 0);
+}
+
 /** While a finger moves or resizes a box: show it, but leave the undo step for the end of the gesture. */
 export function setTextLive(picture: Picture, box: TextBox): void {
   place(picture, box.id, box, picture.texts.length);
@@ -92,7 +97,7 @@ export function keepOnPage(picture: Picture, box: TextBox, height: number): Text
 
 let nextId = 1;
 
-/** A new, empty box centred on the tap, 60 % of the page wide, inside the page. */
+/** A new, empty box centred on the tap, 90 % of the page wide, inside the page. */
 export function newTextBox(picture: Picture, at: { x: number; y: number }, style: TextStyle): TextBox {
   const width = Math.round(picture.width * NEW_WIDTH_SHARE);
   const line = textPx(style.size) * 1.2;

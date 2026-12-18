@@ -403,20 +403,23 @@ await check("a computer without web Bluetooth reaches the paired printer through
   assert.ok(!help.includes("Show all"), "no button that does nothing here");
 });
 
-await check("one visible button changes the line from medium to thick to thin", async () => {
+await check("the brush tray changes the line from medium to thick to thin; six tools fit", async () => {
   for (const [width, height] of [[360, 600], [390, 664], [412, 915], [844, 340], [820, 1106], [1180, 746], [1024, 520]]) {
     const { context, page, cdp } = await open({ width, height });
     await openDraw(page, cdp);
-    const button = page.locator(".tools .t-size");
+    assert.equal(await page.locator(".tools .t-size").count(), 0, "thickness is no longer a toolbar button");
     const widths = [];
-    for (const y of [0.2, 0.5, 0.8]) {
+    // Medium first (the default), then thick (third dot), then thin (first dot), each chosen in the brush tray.
+    for (const [y, next] of [[0.2, 2], [0.5, 0], [0.8, null]]) {
       await stroke(page, cdp, [0.2, y], [0.8, y]);
       widths.push(await page.evaluate((at) => {
         const c = document.querySelector('canvas[data-layer="paint"]');
         const d = c.getContext("2d").getImageData(c.width / 2, (at - 0.15) * c.height, 1, c.height * 0.3).data;
         return d.filter((v, i) => i % 4 === 3 && v > 0).length;
       }, y));
-      await tap(cdp, button);
+      if (next === null) break;
+      await tap(cdp, page.locator(".tools .t-brush"));
+      await tap(cdp, page.locator(".brush-tray .size-choice").nth(next));
       await sleep(150);
     }
     const tools = [];

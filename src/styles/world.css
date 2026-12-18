@@ -205,6 +205,11 @@
 
 .t-brush{--c:#FF9FCB;--d:#D9609A}.t-fill{--c:#8ADBFF;--d:#3F9FD3}.t-stamp{--c:#FFE06B;--d:#D9A400}.t-eraser{--c:#8FEBC0;--d:#34A877}.t-big{--c:#fff;--d:#C9C2DD}
 .t-size{--c:#fff;--d:#C9C2DD}
+.t-text{--c:#D9C9FF;--d:#8F72E6}
+.text-icon{display:flex;align-items:baseline;justify-content:center;font-weight:900;line-height:1;pointer-events:none}
+.text-icon::before,.text-icon::after{-webkit-text-stroke:.1em var(--ink);paint-order:stroke fill}
+.text-icon::before{content:attr(data-big);font-size:calc(var(--btn) * .56);color:#2E7BFF}
+.text-icon::after{content:attr(data-small);font-size:calc(var(--btn) * .42);color:#FF6FB5;margin-left:.04em}
 .line-icon{width:86%;height:86%;animation:line-stretch 320ms var(--spring)}
 @keyframes line-stretch{0%{transform:scale(.6,1.25)}100%{transform:none}}
 /* Six tools in a row: smaller on phones, but never under 56 px, except on phones narrower than 380 px */
@@ -219,7 +224,7 @@
 .btn.go.calls{animation:calls 1.6s var(--spring) infinite}
 
 /* .peek has exactly the size of the paper and lies behind it, so Dotty always looks over its top edge */
-.stage>.peek,.stage>.sheet{grid-area:1/1}
+.stage>.peek,.stage>.sheet,.stage>.text-overlay{grid-area:1/1}
 .peek{position:relative;aspect-ratio:var(--ratio);width:min(100cqw,calc(100cqh*var(--ratio)));pointer-events:none}
 .sheet{z-index:1}
 .companion{position:absolute;left:50%;bottom:calc(100% - 36px);width:92px;margin-left:-46px;border:0;background:none;padding:0;pointer-events:auto}
@@ -406,3 +411,19 @@
   .falling,.shooting,.flying-dots,.crowd{display:none}
   .flash,.drop{display:none!important}
 }
+
+/* ---------- text boxes (Words tool) ---------- */
+/* Same size and place as the paper, but outside its rounded clip, so handles at the edge stay whole. */
+.text-overlay{position:relative;z-index:2;aspect-ratio:var(--ratio);width:min(100cqw,calc(100cqh*var(--ratio)));touch-action:none}
+.text-editor-layer{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;align-items:flex-start;padding:calc(8px + var(--safe-t)) 8px 8px}
+.text-editor-layer:not(.open){opacity:0;pointer-events:none}
+.text-backdrop{position:absolute;inset:0;background:rgba(43,36,64,.45)}
+.text-editor{position:relative;width:min(600px,100%);max-height:var(--room,100%);display:flex;flex-direction:column;gap:8px;background:#7C5CFF;border:4px solid #fff;border-radius:28px;padding:10px;box-shadow:0 8px 0 #5A3FD0,0 16px 0 rgba(43,36,64,.2)}
+.text-editor-layer.open .text-editor{animation:text-open 280ms var(--spring) both}
+@keyframes text-open{from{transform:translateY(-24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.text-input{display:block;width:100%;min-height:64px;max-height:min(30vh,160px);flex:0 1 auto;resize:none;border:3px solid var(--ink);border-radius:18px;background:#fff;padding:8px 12px;font-size:clamp(22px,5.5vw,32px);line-height:1.2;text-align:center;color:var(--ink)}
+.text-input::placeholder{color:#B8B0CF;font-family:"Nunito Variable","Noto Sans Armenian Variable",sans-serif;font-style:normal;font-weight:800}
+.text-row{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;flex:none}
+.text-row.end{justify-content:flex-end}
+.text-done{--btn:56px;width:96px}
+.text-done img{height:40px}

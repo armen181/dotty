@@ -19,6 +19,11 @@ import { Crayon } from "../ui/Crayon.tsx";
 import { dropStamp, revealFill } from "../ui/drawEffects.ts";
 import { LineIcon } from "../ui/LineIcon.tsx";
 import { StampTray } from "../ui/StampTray.tsx";
+import { TextEditor } from "../ui/TextEditor.tsx";
+import { TextIcon } from "../ui/TextIcon.tsx";
+import { TextOverlay } from "../ui/TextOverlay.tsx";
+import { commitText, dropTextLive, newTextBox, setTextLive } from "../app/texts.ts";
+import type { TextBox, TextStyle } from "../core/textLayout.ts";
 
 const BRUSHES: { kind: BrushKind; icon: string; phrase: PhraseKey }[] = [
   { kind: "crayon", icon: "1F58D", phrase: "crayon" },
@@ -33,6 +38,9 @@ const SIZE_KEYS: PhraseKey[] = ["small", "medium", "large"];
 const STAMP_MM = [9, 14, 20];
 
 type Tray = "brush" | "eraser" | "crayons" | "stamps" | null;
+/** The box being typed into, and how it was before (null: a new box). */
+type Editing = { before: TextBox | null; box: TextBox };
+const TEXT_DEFAULT: Omit<TextStyle, "ink"> = { font: "round", size: 1, bold: false, italic: false };
 
 export function Draw() {
   const picture = useApp((s) => s.picture);
@@ -69,6 +77,13 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const [shaking, setShaking] = useState(false);
   const [undoTilt, setUndoTilt] = useState(false);
   const [cheer, setCheer] = useState<Cheer>(null);
+  const [selectedText, setSelectedText] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  /** Bumped on every change, so the text frames follow undo. */
+  const [, setTextsVersion] = useState(0);
+  /** Style for the next new box: the last box finished, with the last crayon chosen. */
+  const nextTextStyle = useRef<Partial<TextStyle>>({});
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const steps = useRef(0);
   /** The print button waves once there is something worth printing. */
   const [printCalls, setPrintCalls] = useState(false);
@@ -141,6 +156,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
     };
     const onChange = () => {
       setCanUndo(engine.canUndo);
+      setTextsVersion((v) => v + 1);
       dirty.current = true;
       steps.current++;
       if (engine.tool === "brush") setCheer({ kind: "stroke", n: steps.current });
@@ -197,9 +213,14 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   useEffect(() => () => clearTimeout(shakeTimer.current), []);
 
+  useEffect(() => {
+    if (tool !== "text") setSelectedText(null);
+  }, [tool]);
+
   const chooseInk = (chosen: Ink) => {
     playCrayon(chosen.id - 1);
     engine.ink = chosen;
+    nextTextStyle.current.ink = chosen.id;
     if (engine.tool !== "brush") {
       engine.tool = "brush";
       engine.brush = lastBrush.current;
@@ -233,7 +254,60 @@ function DrawScreen({ picture }: { picture: Picture }) {
     syncEngine();
   };
 
-  const onTool = (which: "brush" | "fill" | "stamp" | "eraser") => {
+  const backToBrush = () => {
+    engine.tool = "brush";
+    engine.brush = lastBrush.current;
+    syncEngine();
+  };
+
+  /** A tap on empty paper with the Words tool: a new box, and the keyboard opens inside this tap. */
+  const startText = (at: { x: number; y: number }) => {
+    if (selectedText) {
+      setSelectedText(null);
+      backToBrush();
+      return;
+    }
+    const box = newTextBox(picture, at, { ...TEXT_DEFAULT, ink: engine.ink.id, ...nextTextStyle.current });
+    textareaRef.current?.focus({ preventScroll: true });
+    setTextLive(picture, box);
+    setEditing({ before: null, box });
+    playPlop();
+    playWhoosh();
+  };
+
+  const typeText = (box: TextBox) => {
+    setTextLive(picture, box);
+    setEditing((e) => e && { ...e, box });
+  };
+
+  /** Done or a tap beside the editor. Empty words remove the box and hand the page back to the brush. */
+  const finishText = () => {
+    if (!editing) return;
+    const { before, box } = editing;
+    textareaRef.current?.blur();
+    setEditing(null);
+    playWhoosh();
+    if (!box.text.trim()) {
+      if (before) commitText(picture, before, null);
+      else dropTextLive(picture, box.id);
+      setSelectedText(null);
+      backToBrush();
+      return;
+    }
+    commitText(picture, before, box);
+    nextTextStyle.current = { font: box.font, size: box.size, bold: box.bold, italic: box.italic, ink: box.ink };
+    setSelectedText(box.id);
+    setCheer({ kind: "stamp", n: steps.current });
+  };
+
+  const onTool = (which: "brush" | "fill" | "stamp" | "eraser" | "text") => {
+    if (which === "text") {
+      speakTool("text", lang);
+      engine.tool = "text";
+      setTray(null);
+      syncEngine();
+      return;
+    }
     if (which === "brush") {
       speakTool("brush", lang);
       if (engine.tool === "brush") setTray((t) => (t === "brush" ? null : "brush"));
@@ -379,6 +453,15 @@ function DrawScreen({ picture }: { picture: Picture }) {
           onPointerDown={onSheetPointerDown}
           onPointerMove={onSheetPointerMove}
         />
+        {tool === "text" && !big && (
+          <TextOverlay
+            picture={picture}
+            selected={selectedText}
+            onSelect={setSelectedText}
+            onOpen={() => {}}
+            onEmptyTap={startText}
+          />
+        )}
       </div>
 
       <div className="crayons">
@@ -392,8 +475,8 @@ function DrawScreen({ picture }: { picture: Picture }) {
         <Btn icon="1FAA3" className="t-fill" label={t("fill")} selected={tool === "fill"} onClick={() => onTool("fill")} />
         <Btn icon="2B50" className="t-stamp" label={t("stickers")} selected={tool === "sticker"} onClick={() => onTool("stamp")} />
         <Btn icon="1F9FD" className="t-eraser" label={t("eraser")} selected={tool === "eraser"} onClick={() => onTool("eraser")} />
-        <Btn className="t-size" label={`${t("thickness")}: ${t(SIZE_KEYS[size])}`} onClick={nextSize}>
-          <LineIcon size={size} color={ink.hex} />
+        <Btn className="t-text" label={t("text")} selected={tool === "text"} onClick={() => onTool("text")}>
+          <TextIcon lang={lang} />
         </Btn>
         <Btn
           className="t-big"
@@ -501,6 +584,17 @@ function DrawScreen({ picture }: { picture: Picture }) {
             <BigPaperIcon direction="in" />
           </Btn>
         </div>
+      )}
+
+      {tool === "text" && (
+        <TextEditor
+          open={!!editing}
+          box={editing?.box ?? null}
+          lang={lang}
+          textareaRef={textareaRef}
+          onChange={typeText}
+          onDone={finishText}
+        />
       )}
 
       {tray === "crayons" && (
