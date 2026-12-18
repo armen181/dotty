@@ -20,6 +20,9 @@ export type PreviewPicture = {
   orientation: Orientation;
   paint: Rgba;
   lines?: Rgba;
+  /** Text boxes, see LabelRender. */
+  text?: Rgba;
+  clear?: Rgba;
 };
 
 export type PreviewFit = {
@@ -88,6 +91,8 @@ export function composePreview(
   let page = renderLabel({
     paint: picture.paint,
     lines: picture.lines,
+    text: picture.text,
+    clear: picture.clear,
     photoBits,
     width: fit.width,
     height: fit.height,

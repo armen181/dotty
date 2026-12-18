@@ -160,4 +160,14 @@ describe("composePreview", () => {
     expect(bitmap.bits[0]).toBe(0);
     expect(bitmap.bits[Math.round(bitmap.height / 2) * bitmap.width + Math.round(bitmap.width / 2)]).toBe(1);
   });
+  it("text scales with a picture made for another label", () => {
+    const text = blank(720, 1152);
+    for (let y = 456; y < 696; y++) for (let x = 240; x < 480; x++) text.data.set([...INKS[0].rgb, 255], (y * 720 + x) * 4);
+    const clear = text;
+    const oldPicture = pic(blank(720, 1152));
+    const label = byId("50x50");
+    const centre = (b: { width: number; height: number; bits: Uint8Array }) => b.bits[Math.round(b.height / 2) * b.width + Math.round(b.width / 2)];
+    expect(centre(composePreview(oldPicture, label).bitmap)).toBe(0);
+    expect(centre(composePreview({ ...oldPicture, text, clear }, label).bitmap)).toBe(1);
+  });
 });

@@ -87,6 +87,10 @@ export function inkToBits(cls: Uint8Array, w: number, h: number, rim: number): U
 export type LabelRender = {
   paint: Rgba;
   lines?: Rgba;
+  /** Letters of the text boxes (textLayout drawTexts "letters"). Same size as paint. */
+  text?: Rgba;
+  /** Letters plus their white edge (drawTexts "clear"): paper there, so no paint, outline or photo dot touches the words. */
+  clear?: Rgba;
   /** From photoToBits(), already at width x height. */
   photoBits?: Uint8Array;
   /** Print dots, in the orientation the child drew in. */
@@ -96,14 +100,43 @@ export type LabelRender = {
   dpmm: number;
 };
 
-/** Paint + line art + photo -> the exact dots. */
-export function renderLabel({ paint, lines, photoBits, width, height, dpmm }: LabelRender): Bitmap1 {
+/** Paint + line art + text + photo -> the exact dots. */
+export function renderLabel({ paint, lines, text, clear, photoBits, width, height, dpmm }: LabelRender): Bitmap1 {
   const cls = classify(paint);
   if (lines) for (let p = 0, a = 3; p < cls.length; p++, a += 4) if (lines.data[a] >= 128) cls[p] = BLACK;
+  let cleared: Uint8Array | undefined;
+  if (clear) {
+    cleared = new Uint8Array(cls.length);
+    for (let p = 0, a = 3; p < cls.length; p++, a += 4) {
+      if (clear.data[a] < 128) continue;
+      cls[p] = PAPER;
+      cleared[p] = 1;
+    }
+  }
+  if (text) {
+    const letters = classify(text);
+    for (let p = 0; p < cls.length; p++) if (letters[p] !== PAPER) cls[p] = letters[p];
+  }
   const small = shrinkClasses(cls, paint.width, paint.height, width, height);
   const bits = inkToBits(small, width, height, dpmm > 10 ? 3 : 2);
-  if (photoBits) for (let p = 0; p < bits.length; p++) if (small[p] === PAPER) bits[p] = photoBits[p];
+  const keepClear = cleared && shrinkMask(cleared, paint.width, paint.height, width, height);
+  if (photoBits) for (let p = 0; p < bits.length; p++) if (small[p] === PAPER && !keepClear?.[p]) bits[p] = photoBits[p];
   return { width, height, bits };
+}
+
+/** Shrink a 0/1 mask to print dots: a dot is set when at least half of its pixels are. */
+function shrinkMask(src: Uint8Array, sw: number, sh: number, dw: number, dh: number): Uint8Array {
+  const out = new Uint8Array(dw * dh);
+  for (let y = 0; y < dh; y++) {
+    const y0 = Math.floor((y * sh) / dh), y1 = Math.max(y0 + 1, Math.floor(((y + 1) * sh) / dh));
+    for (let x = 0; x < dw; x++) {
+      const x0 = Math.floor((x * sw) / dw), x1 = Math.max(x0 + 1, Math.floor(((x + 1) * sw) / dw));
+      let n = 0;
+      for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) n += src[yy * sw + xx];
+      if (n * 2 >= (y1 - y0) * (x1 - x0)) out[y * dw + x] = 1;
+    }
+  }
+  return out;
 }
 
 /** Keep `margin` dots free at every edge, and everything outside the circle on round labels. Do this before the preview. */

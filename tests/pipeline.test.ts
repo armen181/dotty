@@ -100,3 +100,54 @@ describe("photoToBits", () => {
     expect(share(64)).toBeGreaterThan(0.98);
   });
 });
+
+describe("renderLabel with text", () => {
+  const W = 1152, H = 720, DW = 384, DH = 240;
+  const black = (a: Rgba, x0: number, y0: number, w: number, h: number) => rect(a, 1, x0, y0, w, h);
+
+  it("text clears photo dots around the letters", () => {
+    const text = blank(W, H), clear = blank(W, H);
+    black(text, 396, 348, 360, 24);
+    black(clear, 384, 336, 384, 48);
+    const photoBits = new Uint8Array(DW * DH).fill(1);
+    const b = renderLabel({ paint: blank(W, H), text, clear, photoBits, width: DW, height: DH, dpmm: 8 });
+    for (let x = 140; x < 245; x++) {
+      expect(b.bits[118 * DW + x], `letter at ${x}`).toBe(1);
+      expect(b.bits[113 * DW + x], `ring above at ${x}`).toBe(0);
+      expect(b.bits[126 * DW + x], `ring below at ${x}`).toBe(0);
+    }
+    expect(b.bits[10 * DW + 10]).toBe(1);
+    expect(b.bits[200 * DW + 300]).toBe(1);
+  });
+
+  it("coloured text prints its crayon tile with a black rim", () => {
+    const text = blank(W, H);
+    rect(text, 2, 426, 210, 300, 300);
+    const b = renderLabel({ paint: blank(W, H), text, width: DW, height: DH, dpmm: 8 });
+    const tile = INKS[1].tile;
+    for (let y = 100; y < 140; y++) for (let x = 170; x < 214; x++) {
+      expect(b.bits[y * DW + x], `${x},${y}`).toBe(tile[y % tile.length][x % tile[0].length] === "#" ? 1 : 0);
+    }
+    for (let y = 80; y < 160; y++) expect(b.bits[y * DW + 142], `rim at row ${y}`).toBe(1);
+  });
+
+  it("clear removes paint under it", () => {
+    const paint = blank(W, H);
+    rect(paint, 7, 0, 0, W, H);
+    const clear = blank(W, H);
+    black(clear, 300, 300, 300, 120);
+    const b = renderLabel({ paint, clear, width: DW, height: DH, dpmm: 8 });
+    for (let y = 106; y < 134; y++) for (let x = 106; x < 194; x++) expect(b.bits[y * DW + x], `${x},${y}`).toBe(0);
+  });
+
+  it("no text input changes nothing", () => {
+    const paint = blank(W, H);
+    rect(paint, 5, 100, 100, 600, 300);
+    const lines = blank(W, H);
+    black(lines, 0, 360, W, 9);
+    const photoBits = new Uint8Array(DW * DH).map((_, i) => i % 3 === 0 ? 1 : 0);
+    const before = renderLabel({ paint, lines, photoBits, width: DW, height: DH, dpmm: 8 });
+    const after = renderLabel({ paint, lines, photoBits, text: undefined, clear: undefined, width: DW, height: DH, dpmm: 8 });
+    expect(Array.from(after.bits)).toEqual(Array.from(before.bits));
+  });
+});
