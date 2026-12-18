@@ -183,6 +183,42 @@ try {
     assert.ok(dark > 100, `words in the thumbnail: ${dark} dark pixels`);
   });
 
+  await check("overlapping boxes print like the screen: letters hidden under a white edge stay hidden", async () => {
+    const { context, page } = await newPage();
+    const over = { id: "t2", text: "HHHH", font: "round", size: 3, bold: true, italic: false, ink: 1, x: 110, y: 420, width: 640 };
+    await seed(page, [{ id: "pic-text", texts: [{ ...BOX, id: "t1", text: "HHHH", font: "round", size: 3, y: 300 }, over] }]);
+    await openSaved(page, "pic-text");
+    await page.waitForTimeout(800);
+    // Print dots (240 x 384) whose 3 x 3 page pixels are all white edge on the screen.
+    const white = await page.evaluate(() => {
+      const c = document.querySelector('canvas[data-layer="text"]');
+      const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      const out = [];
+      for (let y = 0; y < 384; y++) {
+        for (let x = 0; x < 240; x++) {
+          let all = true;
+          for (let yy = 0; yy < 3 && all; yy++) for (let xx = 0; xx < 3 && all; xx++) {
+            const i = ((y * 3 + yy) * c.width + x * 3 + xx) * 4;
+            all = d[i + 3] > 200 && d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240;
+          }
+          if (all) out.push(y * 240 + x);
+        }
+      }
+      return out;
+    });
+    await page.getByRole("button", { name: "Print!" }).click();
+    await page.locator('[data-screen="preview"]').waitFor();
+    await page.waitForTimeout(600);
+    const inked = await page.evaluate((white) => {
+      const c = document.querySelector(".preview-dots");
+      const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      return white.filter((p) => d[p * 4] === 0).length;
+    }, white);
+    await context.close();
+    assert.ok(white.length > 200, `there is white edge to look at: ${white.length}`);
+    assert.equal(inked, 0, "no dots where the screen shows white edge");
+  });
+
   await check("an older picture without text still opens, with an empty text layer", async () => {
     const { context, page } = await newPage();
     await seed(page, [{ id: "pic-old" }]);

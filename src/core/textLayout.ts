@@ -94,7 +94,15 @@ export function drawTexts(ctx: CanvasRenderingContext2D, boxes: readonly TextBox
     const { lines, lineHeight } = layoutText(box, (s) => ctx.measureText(s).width);
     const cx = box.x + box.width / 2;
     const rowY = (i: number) => box.y + lineHeight * (i + 0.5);
-    if (part !== "letters") {
+    if (part === "letters") {
+      // As on screen: this box's white edge covers the letters of boxes under it, so those must not print.
+      ctx.globalCompositeOperation = "destination-out";
+      lines.forEach((line, i) => {
+        ctx.strokeText(line, cx, rowY(i));
+        ctx.fillText(line, cx, rowY(i));
+      });
+      ctx.globalCompositeOperation = "source-over";
+    } else {
       ctx.strokeStyle = part === "clear" ? "#000" : "#fff";
       lines.forEach((line, i) => ctx.strokeText(line, cx, rowY(i)));
     }

@@ -414,7 +414,7 @@
 
 /* ---------- text boxes (Words tool) ---------- */
 /* Same size and place as the paper, but outside its rounded clip, so handles at the edge stay whole. */
-.text-overlay{position:relative;z-index:2;aspect-ratio:var(--ratio);width:min(100cqw,calc(100cqh*var(--ratio)));touch-action:none}
+.text-overlay{position:relative;z-index:2;aspect-ratio:var(--ratio);width:min(100cqw,calc(100cqh*var(--ratio)));touch-action:none;overflow:hidden}
 /* top/height follow the part of the screen the keyboard leaves free (TextEditor.tsx) */
 .text-editor-layer{position:fixed;top:0;left:0;right:0;height:100%;z-index:60;display:flex;justify-content:center;align-items:flex-start;padding:calc(8px + var(--safe-t)) 8px 8px}
 .text-editor-layer:not(.open){opacity:0;pointer-events:none}
@@ -437,7 +437,7 @@
 .text-ink{flex:none;width:44px;height:44px;padding:0;border:3px solid #fff;border-radius:50%;background:var(--c);box-shadow:0 3px 0 #5A3FD0}
 .text-ink.on{border-color:var(--ink);transform:scale(1.12)}
 .text-box{position:absolute;border:2px dashed rgba(124,92,255,.55);border-radius:10px;touch-action:none}
-.text-box::before{content:"";position:absolute;inset:calc(-1 * var(--grab,12px))}
+.text-box::before{content:"";position:absolute;inset:calc(-1 * var(--gy,12px)) calc(-1 * var(--gx,12px))}
 .text-box.on{border:3px dashed #7C5CFF;background:rgba(124,92,255,.06);animation:text-pick 260ms var(--spring)}
 @keyframes text-pick{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:none}}
 .text-handle{position:absolute;z-index:1;display:grid;place-items:center;padding:0;border:4px solid #fff;border-radius:50%;background:#FFE06B;box-shadow:0 4px 0 #D9A400;touch-action:none}

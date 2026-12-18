@@ -142,6 +142,8 @@ Sources: [niimbluelib](https://github.com/MultiMote/niimbluelib), [NiimBlue](htt
 | vite-plugin-pwa | 2.0.0 | offline, Android install |
 | @fontsource-variable/nunito | 5.3.1 | Latin and Cyrillic |
 | @fontsource-variable/noto-sans-armenian | 5.3.1 | Armenian (Nunito has none) |
+| @fontsource-variable/noto-serif, @fontsource-variable/noto-serif-armenian, @fontsource-variable/tiny5, @fontsource/pangolin, @fontsource/rubik-bubbles | 5.3.1, 5.3.1, 5.3.2, 5.3.1, 5.3.1 | text box fonts (7.5) |
+| @types/w3c-web-serial | 1.0.9 | types for printing over a serial port |
 | vitest, playwright-core, @types/web-bluetooth, @types/node | 5.1.2, 1.66.0, 0.0.22, 26.6.12 | tests and types |
 | @types/react, @types/react-dom | 19.x | types |
 
@@ -595,7 +597,9 @@ Words are kept as data (`picture.texts`), so they stay editable for ever, also a
 - **Sizes:** 3.5, 5, 7, 10 and 14 mm. New box: 5 mm, 90 % of the page wide, centred on the tap; Round, the current crayon. The next new box starts with the style of the last one.
 - **Rules:** at most 120 characters, line breaks allowed. Wrapping at spaces and after hyphens; a word wider than the box breaks between letters. Box width 10 mm to the page width; at least 8 mm of a box stays on the page.
 - **White edge:** every letter has a 0.5 mm white edge. On the print it leaves paper under and around the letters, so words stay readable on photos and colours.
-- Big paper shows the words but has no Words tool.
+- Big paper shows the words but has no Words tool; choosing big paper with Words on switches to the last brush.
+- The typing field shows a placeholder ("Type here") in the current language: the only visible words besides the home cards and the print button (section 14), because whoever types can read.
+- Offline, the fonts keep their Latin, Latin-extended, Cyrillic and Armenian files (not Cyrillic-extended, Greek or Vietnamese).
 
 ---
 

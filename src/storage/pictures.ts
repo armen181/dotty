@@ -118,7 +118,8 @@ async function buildRecord(picture: Picture, existing?: SavedPicture): Promise<S
   };
   if (photo) record.photo = photo;
   if (picture.sketch) record.sketch = picture.sketch;
-  if (picture.texts.length) record.texts = picture.texts.map((b) => ({ ...b }));
+  const texts = picture.texts.filter((b) => b.text.trim());
+  if (texts.length) record.texts = texts.map((b) => ({ ...b }));
   return record;
 }
 

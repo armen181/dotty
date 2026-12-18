@@ -12,8 +12,11 @@ import { spawnStampRing } from "./particles.ts";
 const TAP_SLOP = 8;
 /** Delete button and resize handle, screen px. */
 const HANDLE = 48;
-/** Room around a frame that still grabs it, screen px. */
+/** Room around a frame that still grabs it, screen px; more for small frames, so every box is at least 48 px to grab. */
 const GRAB = 12;
+const MIN_GRAB_SIZE = 48;
+/** The grab area starts inside the frame's border (3 px at most), hence the extra 3. */
+const grabFor = (size: number) => `${Math.max(GRAB, (MIN_GRAB_SIZE - size) / 2 + 3)}px`;
 
 type Props = {
   picture: Picture;
@@ -140,7 +143,7 @@ export function TextOverlay({ picture, lang, selected, onSelect, onOpen, onEmpty
         <div
           key={f.box.id}
           className={`text-box${f.box.id === selected ? " on" : ""}`}
-          style={{ left: f.x, top: f.y, width: f.w, height: f.h, "--grab": `${GRAB}px` } as CSSProperties}
+          style={{ left: f.x, top: f.y, width: f.w, height: f.h, "--gx": grabFor(f.w), "--gy": grabFor(f.h) } as CSSProperties}
           onPointerDown={(e) => begin(e, f.box, "move")}
           onClick={(e) => {
             e.stopPropagation();

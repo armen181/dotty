@@ -77,7 +77,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,woff2,svg,json}"],
         // Offline the app needs only the letters of its four languages. Other font files stay online-only.
         globIgnores: [
-          "**/*-{vietnamese,greek,greek-ext,math,hebrew,latin-ext,cyrillic-ext}-*.woff2",
+          // latin-ext stays: names like Łukasz or Şule. Russian needs no cyrillic-ext.
+          "**/*-{vietnamese,greek,greek-ext,math,hebrew,cyrillic-ext}-*.woff2",
           // Latin text never reaches the Armenian fonts: every font stack has a Latin font before them.
           "**/noto-{sans,serif}-armenian-latin-*.woff2",
         ],

@@ -84,6 +84,8 @@ function DrawScreen({ picture }: { picture: Picture }) {
   /** Style for the next new box: the last box finished, with the last crayon chosen. */
   const nextTextStyle = useRef<Partial<TextStyle>>({});
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Save in 1.5 s, as after a stroke. Words typed into an open editor must not be lost. */
+  const saveSoon = useRef<() => void>(() => {});
   /** A finger is moving or resizing a box. */
   const textGesture = useRef(false);
   const onTextGesture = useCallback((active: boolean) => {
@@ -160,6 +162,11 @@ function DrawScreen({ picture }: { picture: Picture }) {
     const persist = () => {
       dirty.current = false;
       void savePicture(picture);
+    };
+    saveSoon.current = () => {
+      dirty.current = true;
+      clearTimeout(saveTimer.current);
+      saveTimer.current = window.setTimeout(persist, 1500);
     };
     const onChange = () => {
       setCanUndo(engine.canUndo);
@@ -277,7 +284,8 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   /** A tap on empty paper with the Words tool: a new box, and the keyboard opens inside this tap. */
   const startText = (at: { x: number; y: number }) => {
-    if (selectedText) {
+    // A box undone away is no longer chosen.
+    if (picture.texts.some((b) => b.id === selectedText)) {
       setSelectedText(null);
       backToBrush();
       return;
@@ -301,6 +309,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   const typeText = (box: TextBox) => {
     setTextLive(picture, box);
+    saveSoon.current();
     setEditing((e) => e && { ...e, box });
   };
 
@@ -516,6 +525,11 @@ function DrawScreen({ picture }: { picture: Picture }) {
           onClick={() => {
             playWhoosh();
             speakTool("bigPaper", lang);
+            // Big paper has no Words tool: draw with the last brush there.
+            if (engine.tool === "text") {
+              setSelectedText(null);
+              backToBrush();
+            }
             setBig(true);
           }}
         >

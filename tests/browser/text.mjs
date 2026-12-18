@@ -1,6 +1,6 @@
 // The Words tool: typing text onto the page, then moving, resizing, restyling and deleting it. Real touch events.
 import assert from "node:assert/strict";
-import { boxOf, launchBrowser, startPreview } from "./helpers.mjs";
+import { boxOf, launchBrowser, screenshotDir, startPreview } from "./helpers.mjs";
 
 const preview = await startPreview();
 const browser = await launchBrowser();
@@ -428,7 +428,7 @@ await check("the editor speaks every language and fits 360 px", async () => {
     const done = await page.locator(".text-done").getAttribute("aria-label");
     const panel = await boxOf(page.locator(".text-editor"));
     const sizes = await page.locator(".text-editor .text-size").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-    await page.screenshot({ path: `/tmp/claude-1000/s/867063418779/scratchpad/editor-${lang}-360.png` });
+    await page.screenshot({ path: `${screenshotDir()}/text-editor-${lang}-360.png` });
     await context.close();
     assert.deepEqual(samples, w.samples, `${lang} samples`);
     assert.deepEqual(labels, w.fonts, `${lang} font names`);
@@ -454,6 +454,101 @@ await check("with the keyboard up, the typing field and Done stay visible", asyn
       assert.ok(b.y >= 0 && b.y + b.height <= height + 0.5 && b.x >= 0 && b.x + b.width <= width + 0.5, `${width}x${height}: ${name} at ${JSON.stringify(b)}`);
     }
   }
+});
+
+// Fixes from the review of the whole branch.
+
+await check("Big paper while Words is on: the child can draw", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo");
+  await tap(cdp, button(page, "Big paper"));
+  await sleep(500);
+  await drag(cdp, await onPage(page, 0.2, 0.8), await onPage(page, 0.8, 0.85));
+  const paint = await layer(page, "paint");
+  await context.close();
+  assert.ok(paint.drawn > 500, `a line on the big paper: ${paint.drawn}`);
+});
+
+await check("words typed in an open editor are saved without pressing Done", async () => {
+  const { context, page, cdp } = await open();
+  await tap(cdp, button(page, "Words"));
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.3)));
+  await page.locator(".text-editor-layer.open").waitFor();
+  await page.keyboard.type("Hallo Oma");
+  await sleep(2200);
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const req = indexedDB.open("dotty-pictures");
+      req.onsuccess = () => resolve(req.result);
+    });
+    if (!db.objectStoreNames.contains("pictures")) return null;
+    const get = (key) =>
+      new Promise((resolve) => {
+        const req = db.transaction("pictures").objectStore("pictures").get(key);
+        req.onsuccess = () => resolve(req.result);
+      });
+    const index = (await get("gallery:index")) ?? [];
+    const record = index.length ? await get(`picture:${index[0]}`) : null;
+    return record?.texts?.map((b) => b.text) ?? null;
+  });
+  await context.close();
+  assert.deepEqual(saved, ["Hallo Oma"]);
+});
+
+await check("a tall box pushed off the top never covers Home, Undo or Print, and stays grabbable", async () => {
+  const { context, page, cdp } = await open();
+  await tap(cdp, button(page, "Words"));
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.4)));
+  await page.locator(".text-editor-layer.open").waitFor();
+  await page.keyboard.type("A");
+  for (const line of ["B", "C", "D", "E"]) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(line);
+  }
+  await tap(cdp, button(page, "Done"));
+  await sleep(300);
+  const f = await frame(page);
+  await drag(cdp, [f.x + f.width / 2, f.y + f.height / 2], [f.x + f.width / 2, -400]);
+  const hits = {};
+  for (const name of ["Start page", "One step back", "Print!"]) {
+    const b = await boxOf(button(page, name));
+    hits[name] = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label") ?? null, [b.x + b.width / 2, b.y + b.height / 2]);
+  }
+  const sheet = await boxOf(page.locator(".draw .sheet"));
+  const grab = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".text-box"), [sheet.x + sheet.width / 2, sheet.y + 20]);
+  await context.close();
+  assert.deepEqual(hits, { "Start page": "Start page", "One step back": "One step back", "Print!": "Print!" });
+  assert.ok(grab, "the part on the page can still be grabbed");
+});
+
+await check("after undoing the chosen box, a tap on the page starts a new one", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo");
+  await tap(cdp, button(page, "One step back"));
+  await sleep(300);
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.6)));
+  await sleep(300);
+  const editor = await page.locator(".text-editor-layer.open").count();
+  await context.close();
+  assert.equal(editor, 1);
+});
+
+await check("small words on a big label are still at least 48 px to grab", async () => {
+  const { context, page, cdp } = await open({ width: 360, height: 600, label: { id: "50x80", widthMm: 50, heightMm: 80, round: false } });
+  await tap(cdp, button(page, "Words"));
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.4)));
+  await page.locator(".text-editor-layer.open").waitFor();
+  await tap(cdp, button(page, "Tiny"));
+  await page.locator(".text-input").focus();
+  await page.keyboard.type("hi");
+  await tap(cdp, button(page, "Done"));
+  await sleep(300);
+  const f = await frame(page);
+  const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
+  const reach = await page.evaluate(([cx, cy]) => [-23, 23].map((d) => !!document.elementFromPoint(cx, cy + d)?.closest(".text-box")), [cx, cy]);
+  await context.close();
+  assert.ok(f.height < 30, `the frame itself is small: ${f.height}`);
+  assert.deepEqual(reach, [true, true], "grabbable 23 px above and below the middle");
 });
 
 await browser.close();

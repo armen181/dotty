@@ -123,7 +123,7 @@ While a box is selected, the crayon row highlights that box's colour. The colour
 - Each style is a CSS font stack ending in the Round fonts, so missing letters fall back to them. The same stack is used for the textarea and the canvas.
 - Weights: normal 500, bold 800 where the font has them; Pixel uses 400 and 600, because Tiny5 fills its letters in from about 700. Font samples show each font at its normal weight. Where a font has no bold or italic face, the browser synthesises it in both the textarea and the canvas; that is acceptable.
 - Before drawing on canvas, wait for `document.fonts.load(font, text)` for every box, so the subset files for the letters used are loaded. All files come from the precache when offline.
-- Only the subsets the app needs go into the build and precache: latin, latin-ext, cyrillic, cyrillic-ext, armenian. The fonts may add at most about 600 KB to the offline download.
+- Only the subsets the app needs go into the build and precache: latin, latin-ext, cyrillic, cyrillic-ext, armenian. The fonts may add at most about 600 KB to the offline download. *(As built: cyrillic-ext is left out, because Russian needs only the cyrillic subset and it would break the budget; latin-ext stays, for names like Łukasz or Şule. The fonts add 468 KB.)*
 - All five are SIL OFL 1.1: add them to the licences (SPEC 21, About).
 - **Letters every language needs**, checked per font in a test (a font may lack them only where the table says it falls back):
   - German: ä ö ü Ä Ö Ü ß and the quotes „ “;

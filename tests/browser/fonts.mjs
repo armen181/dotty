@@ -73,6 +73,19 @@ try {
     return out;
   }, Object.keys(FONT_STACKS).map(family));
   for (const [f, n] of Object.entries(loaded)) assert.ok(n > 0, `${f} loads offline`);
+  // Names from neighbouring languages (Łukasz, Şule, Jiří) still get their own font offline.
+  const extended = await offline.evaluate(async (families) => {
+    const out = {};
+    for (const f of families) {
+      try {
+        out[f] = (await document.fonts.load(`500 48px ${f}`, "ŁłŞşřğ")).length;
+      } catch (e) {
+        out[f] = String(e);
+      }
+    }
+    return out;
+  }, Object.keys(FONT_STACKS).map(family));
+  for (const [f, n] of Object.entries(extended)) assert.ok(typeof n === "number", `${f}: extended Latin offline: ${n}`);
   assert.deepEqual(requests, [], "nothing fails to load offline");
   await context.close();
   console.log("fonts: five text fonts, all letters for en, de, ru and hy, offline");
