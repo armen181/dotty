@@ -282,11 +282,13 @@ await check("handles stay whole and on screen at the corner of a round label", a
   assert.equal(topAt, "Delete words", "nothing covers the delete button");
 });
 
-await check("Review Focus 2: 130 characters in the narrowest box: still 120 characters and grabbable", async () => {
+await check("Review Focus 2: 130 characters, huge, narrowest box: still 120 characters and grabbable", async () => {
   const { context, page, cdp } = await open();
   await tap(cdp, button(page, "Words"));
   await tapAt(cdp, ...(await onPage(page, 0.5, 0.3)));
   await page.locator(".text-editor-layer.open").waitFor();
+  await tap(cdp, button(page, "Huge"));
+  await page.locator(".text-input").focus();
   await page.keyboard.type("x".repeat(130));
   const length = (await page.locator(".text-input").inputValue()).length;
   await tap(cdp, button(page, "Done"));
@@ -359,6 +361,99 @@ await check("Review Focus 5: the frame follows the box when the screen turns", a
   const sideways = await share();
   await context.close();
   upright.forEach((v, i) => assert.ok(Math.abs(v - sideways[i]) < 0.01, `same place on the page: ${upright} vs ${sideways}`));
+});
+
+const hashOf = (page) =>
+  page.evaluate(() => {
+    const c = document.querySelector('canvas[data-layer="text"]');
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let h = 0;
+    for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + 7 * d[i + 1] + 13 * d[i + 3]) | 0;
+    return h;
+  });
+const pressed = (page, name) => page.locator(".text-editor").getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
+
+await check("font, size, bold, italic and colour change the words on the page; the next box starts alike", async () => {
+  const { context, page, cdp } = await open();
+  await tap(cdp, button(page, "Words"));
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.12)));
+  await page.locator(".text-editor-layer.open").waitFor();
+  await page.keyboard.type("Hallo");
+  await sleep(200);
+  const hashes = [await hashOf(page)];
+  for (const name of ["Classic", "Huge", "Bold", "Italic", "Blue"]) {
+    await tap(cdp, page.locator(".text-editor").getByRole("button", { name, exact: true }));
+    await sleep(250);
+    hashes.push(await hashOf(page));
+  }
+  const look = await page.locator(".text-input").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { family: cs.fontFamily, style: cs.fontStyle, weight: cs.fontWeight, color: cs.color };
+  });
+  await tap(cdp, button(page, "Done"));
+  // The huge words now reach down to about 0.8 of the page: tap below them.
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.93)));
+  await tap(cdp, button(page, "Words"));
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.97)));
+  await page.locator(".text-editor-layer.open").waitFor();
+  const fresh = await page.locator(".text-input").inputValue();
+  const next = {};
+  for (const name of ["Classic", "Huge", "Bold", "Italic", "Blue"]) next[name] = await pressed(page, name);
+  await context.close();
+  assert.equal(fresh, "", "a new, empty box");
+  assert.equal(new Set(hashes).size, hashes.length, "every choice changes the words on the page");
+  assert.ok(look.family.startsWith('"Noto Serif Variable"'), look.family);
+  assert.equal(look.style, "italic");
+  assert.equal(look.weight, "800");
+  assert.equal(look.color, "rgb(46, 123, 255)");
+  assert.deepEqual(next, { Classic: "true", Huge: "true", Bold: "true", Italic: "true", Blue: "true" });
+});
+
+await check("the editor speaks every language and fits 360 px", async () => {
+  const want = {
+    en: { samples: ["Aa", "Aa", "Aa", "Aa", "Aa"], fonts: ["Round", "Classic", "Pixel", "Handwriting", "Bubbles"], done: "Done" },
+    de: { samples: ["Aa", "Aa", "Aa", "Aa", "Aa"], fonts: ["Rund", "Klassisch", "Pixel", "Handschrift", "Blasen"], done: "Fertig" },
+    ru: { samples: ["Аа", "Аа", "Аа", "Аа", "Аа"], fonts: ["Круглый", "Классический", "Пиксели", "Рукописный", "Пузыри"], done: "Готово" },
+    hy: { samples: ["Աա", "Աա", "Աա", "Aa", "Aa"], fonts: ["Կլոր", "Դասական", "Պիքսել", "Ձեռագիր", "Պղպջակներ"], done: "Պատրաստ է" },
+  };
+  for (const [lang, w] of Object.entries(want)) {
+    const { context, page, cdp } = await open({ width: 360, height: 600, lang });
+    await tap(cdp, page.locator(".tools .t-text"));
+    await tapAt(cdp, ...(await onPage(page, 0.5, 0.3)));
+    await page.locator(".text-editor-layer.open").waitFor();
+    await sleep(350);
+    const fonts = page.locator(".text-editor .text-font");
+    const samples = await fonts.evaluateAll((els) => els.map((e) => e.textContent));
+    const labels = await fonts.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    const done = await page.locator(".text-done").getAttribute("aria-label");
+    const panel = await boxOf(page.locator(".text-editor"));
+    const sizes = await page.locator(".text-editor .text-size").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    await page.screenshot({ path: `/tmp/claude-1000/s/867063418779/scratchpad/editor-${lang}-360.png` });
+    await context.close();
+    assert.deepEqual(samples, w.samples, `${lang} samples`);
+    assert.deepEqual(labels, w.fonts, `${lang} font names`);
+    assert.equal(done, w.done, `${lang} done`);
+    assert.equal(sizes.length, 5, `${lang} five sizes`);
+    assert.ok(panel.x >= 0 && panel.x + panel.width <= 360, `${lang} editor fits: ${panel.x} + ${panel.width}`);
+  }
+});
+
+await check("with the keyboard up, the typing field and Done stay visible", async () => {
+  for (const [width, height] of [[844, 200], [390, 330]]) {
+    const { context, page, cdp } = await open({ width, height: height < 300 ? 340 : 664 });
+    await tap(cdp, button(page, "Words"));
+    await tapAt(cdp, ...(await onPage(page, 0.5, 0.4)));
+    await page.locator(".text-editor-layer.open").waitFor();
+    // The keyboard takes the bottom of the screen: the page itself gets shorter.
+    await page.setViewportSize({ width, height });
+    await sleep(400);
+    const input = await boxOf(page.locator(".text-input"));
+    const done = await boxOf(page.locator(".text-done"));
+    await context.close();
+    for (const [name, b] of [["typing field", input], ["Done", done]]) {
+      assert.ok(b.y >= 0 && b.y + b.height <= height + 0.5 && b.x >= 0 && b.x + b.width <= width + 0.5, `${width}x${height}: ${name} at ${JSON.stringify(b)}`);
+    }
+  }
 });
 
 await browser.close();
