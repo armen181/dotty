@@ -3,7 +3,7 @@ Dotty includes open-source software and assets. Licences:
 - niimbluelib, including the B1 recording used in the simulator: MIT License, (c) 2024 MultiMote.
 - React, React DOM, Zustand, perfect-freehand: MIT License.
 - idb-keyval: Apache License 2.0.
-- Nunito and Noto Sans Armenian fonts: SIL Open Font License 1.1.
+- Fonts: Nunito, Noto Sans Armenian, Noto Serif, Noto Serif Armenian, Tiny5, Pangolin and Rubik Bubbles: SIL Open Font License 1.1.
 - Sketches and icons: OpenMoji (https://openmoji.org), CC BY-SA 4.0
   (https://creativecommons.org/licenses/by-sa/4.0/). Modified drawings remain under CC BY-SA 4.0.
 

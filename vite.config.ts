@@ -48,6 +48,10 @@ function contentRulesPlugin(): Plugin {
 
 export default defineConfig({
   base: "./", // relative, so one build works at the root of an address and below it (name.github.io/dotty/)
+  build: {
+    // Fonts stay files: the security rules allow fonts from the app itself, not fonts written inline as data.
+    assetsInlineLimit: (file: string) => (file.endsWith(".woff2") ? false : undefined),
+  },
   plugins: [
     react(),
     voiceFilesPlugin(),
@@ -71,6 +75,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff2,svg,json}"],
+        // Offline the app needs only the letters of its four languages. Other font files stay online-only.
+        globIgnores: [
+          "**/*-{vietnamese,greek,greek-ext,math,hebrew,latin-ext,cyrillic-ext}-*.woff2",
+          // Latin text never reaches the Armenian fonts: every font stack has a Latin font before them.
+          "**/noto-{sans,serif}-armenian-latin-*.woff2",
+        ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         runtimeCaching: [

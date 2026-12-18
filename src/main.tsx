@@ -3,6 +3,12 @@ import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import "@fontsource-variable/nunito";
 import "@fontsource-variable/noto-sans-armenian";
+// Text box fonts (textLayout.ts). Only the normal faces: the browser slants and thickens them for italic and bold.
+import "@fontsource-variable/noto-serif";
+import "@fontsource-variable/noto-serif-armenian";
+import "@fontsource-variable/tiny5";
+import "@fontsource/pangolin";
+import "@fontsource/rubik-bubbles";
 import "./styles/tokens.css";
 import "./styles/layout.css";
 import "./styles/motion.css";
