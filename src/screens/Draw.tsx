@@ -84,6 +84,11 @@ function DrawScreen({ picture }: { picture: Picture }) {
   /** Style for the next new box: the last box finished, with the last crayon chosen. */
   const nextTextStyle = useRef<Partial<TextStyle>>({});
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** A finger is moving or resizing a box. */
+  const textGesture = useRef(false);
+  const onTextGesture = useCallback((active: boolean) => {
+    textGesture.current = active;
+  }, []);
   const steps = useRef(0);
   /** The print button waves once there is something worth printing. */
   const [printCalls, setPrintCalls] = useState(false);
@@ -102,6 +107,8 @@ function DrawScreen({ picture }: { picture: Picture }) {
 
   const t = (key: PhraseKey) => PHRASES[key][lang];
   const ink = INKS.find((k) => k.id === inkId) ?? INKS[0];
+  /** While a box is chosen, the crayon row shows its colour. */
+  const litInk = (tool === "text" && picture.texts.find((b) => b.id === selectedText)?.ink) || inkId;
   const inkLabel = (k: Ink) => t(k.key as PhraseKey);
 
   const shakePage = useCallback(() => {
@@ -221,6 +228,14 @@ function DrawScreen({ picture }: { picture: Picture }) {
     playCrayon(chosen.id - 1);
     engine.ink = chosen;
     nextTextStyle.current.ink = chosen.id;
+    if (engine.tool === "text") {
+      // Words stay chosen: the crayon colours the chosen box, or the next one.
+      const box = picture.texts.find((b) => b.id === selectedText);
+      if (box) commitText(picture, box, { ...box, ink: chosen.id });
+      syncEngine();
+      setTray(null);
+      return;
+    }
     if (engine.tool !== "brush") {
       engine.tool = "brush";
       engine.brush = lastBrush.current;
@@ -275,6 +290,15 @@ function DrawScreen({ picture }: { picture: Picture }) {
     playWhoosh();
   };
 
+  /** A tap on the chosen box: change its words. Focus inside the tap, for iPhone keyboards. */
+  const openText = (id: string) => {
+    const box = picture.texts.find((b) => b.id === id);
+    if (!box) return;
+    textareaRef.current?.focus({ preventScroll: true });
+    setEditing({ before: { ...box }, box });
+    playWhoosh();
+  };
+
   const typeText = (box: TextBox) => {
     setTextLive(picture, box);
     setEditing((e) => e && { ...e, box });
@@ -297,7 +321,11 @@ function DrawScreen({ picture }: { picture: Picture }) {
     commitText(picture, before, box);
     nextTextStyle.current = { font: box.font, size: box.size, bold: box.bold, italic: box.italic, ink: box.ink };
     setSelectedText(box.id);
-    setCheer({ kind: "stamp", n: steps.current });
+    if (!before) {
+      setCheer({ kind: "stamp", n: steps.current });
+      const r = sheetRef.current?.getBoundingClientRect();
+      if (r) spawnStampRing(r.left + ((box.x + box.width / 2) / picture.width) * r.width, r.top + (box.y / picture.height) * r.height, INKS[box.ink - 1]?.hex ?? ink.hex);
+    }
   };
 
   const onTool = (which: "brush" | "fill" | "stamp" | "eraser" | "text") => {
@@ -343,6 +371,7 @@ function DrawScreen({ picture }: { picture: Picture }) {
   };
 
   const onUndo = () => {
+    if (textGesture.current) return;
     engine.undo();
     setCanUndo(engine.canUndo);
     playBack();
@@ -456,17 +485,19 @@ function DrawScreen({ picture }: { picture: Picture }) {
         {tool === "text" && !big && (
           <TextOverlay
             picture={picture}
+            lang={lang}
             selected={selectedText}
             onSelect={setSelectedText}
-            onOpen={() => {}}
+            onOpen={openText}
             onEmptyTap={startText}
+            onGesture={onTextGesture}
           />
         )}
       </div>
 
       <div className="crayons">
         {INKS.map((k) => (
-          <Crayon key={k.id} ink={k} label={inkLabel(k)} selected={k.id === inkId} onSelect={chooseInk} />
+          <Crayon key={k.id} ink={k} label={inkLabel(k)} selected={k.id === litInk} onSelect={chooseInk} />
         ))}
       </div>
 

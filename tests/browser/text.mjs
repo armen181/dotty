@@ -19,9 +19,10 @@ async function check(name, fn) {
   }
 }
 
-async function open({ width = 412, height = 915, lang } = {}) {
+async function open({ width = 412, height = 915, lang, label } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
-  if (lang) await context.addInitScript((lang) => localStorage.setItem("dotty:lang", lang), lang);
+  if (lang) await context.addInitScript((lang) => localStorage.setItem("dotty.settings", JSON.stringify({ lang })), lang);
+  if (label) await context.addInitScript((label) => localStorage.setItem("dotty.label", JSON.stringify(label)), label);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.goto(preview.url, { waitUntil: "networkidle" });
@@ -154,6 +155,210 @@ await check("thickness is still in the brush tray and in big paper", async () =>
   assert.equal(sizes, 3);
   assert.equal(floats, 4);
   assert.equal(thickness, 1);
+});
+
+const frame = (page) => boxOf(page.locator(".text-box.on"));
+
+await check("drag a box to move it; one undo puts it back", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo");
+  const before = await frame(page);
+  const start = [before.x + before.width / 2, before.y + before.height / 2];
+  await drag(cdp, start, [start[0] + 60, start[1] + 100]);
+  const moved = await frame(page);
+  const textMoved = await layer(page, "text");
+  await tap(cdp, button(page, "One step back"));
+  await sleep(300);
+  const back = await frame(page);
+  await context.close();
+  assert.ok(Math.abs(moved.x - before.x - 60) < 3 && Math.abs(moved.y - before.y - 100) < 3, `moved by ${moved.x - before.x}, ${moved.y - before.y}`);
+  assert.ok(textMoved.drawn > 1000, "the words moved with the frame");
+  assert.ok(Math.abs(back.x - before.x) < 3 && Math.abs(back.y - before.y) < 3, "undo puts it back");
+});
+
+await check("the resize handle makes the box narrower, the words wrap, undo restores", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo Oma und Opa");
+  const before = await frame(page);
+  const rowsBefore = await layer(page, "text");
+  const handle = await boxOf(button(page, "Wider or narrower"));
+  await drag(cdp, [handle.x + handle.width / 2, handle.y + handle.height / 2], [handle.x + handle.width / 2 - 160, handle.y + handle.height / 2]);
+  const after = await frame(page);
+  const rowsAfter = await layer(page, "text");
+  await tap(cdp, button(page, "One step back"));
+  await sleep(300);
+  const back = await frame(page);
+  await context.close();
+  assert.ok(after.width < before.width - 100, `narrower: ${before.width} -> ${after.width}`);
+  assert.ok(rowsAfter.bottom - rowsAfter.top > (rowsBefore.bottom - rowsBefore.top) * 1.5, "more lines");
+  assert.ok(after.height > before.height * 1.5, "the frame grows with the words");
+  assert.ok(Math.abs(back.width - before.width) < 3, "undo restores the width");
+});
+
+await check("delete removes the box; undo brings it back", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo");
+  await tap(cdp, button(page, "Delete words"));
+  await sleep(300);
+  const gone = await layer(page, "text");
+  const frames = await page.locator(".text-box").count();
+  await tap(cdp, button(page, "One step back"));
+  await sleep(300);
+  const back = await layer(page, "text");
+  await context.close();
+  assert.equal(gone.drawn, 0);
+  assert.equal(frames, 0);
+  assert.ok(back.drawn > 1000);
+});
+
+await check("a crayon recolours the chosen box and stays on Words; undo turns it back", async () => {
+  const { context, page, cdp } = await open();
+  await tap(cdp, button(page, "Black"));
+  await write(page, cdp, "Hallo");
+  const black = await layer(page, "text");
+  await tap(cdp, button(page, "Red"));
+  await sleep(300);
+  const red = await layer(page, "text");
+  const words = await page.locator(".tools .t-text.on").count();
+  const lit = await page.locator(".crayons .crayon.on").getAttribute("aria-label");
+  await tap(cdp, button(page, "One step back"));
+  await sleep(300);
+  const again = await layer(page, "text");
+  await context.close();
+  assert.ok(black.dark > 1000 && black.red === 0, "black first");
+  assert.ok(red.red > 1000 && red.dark < 50, "red after the crayon");
+  assert.equal(words, 1, "still on Words");
+  assert.equal(lit, "Red", "the crayon row shows the box colour");
+  assert.ok(again.dark > 1000 && again.red === 0, "undo: black again");
+});
+
+await check("a tap beside the chosen box puts the frame away and goes back to the brush", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo", [0.5, 0.2]);
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.85)));
+  const frames = await page.locator(".text-box.on").count();
+  const brush = await page.locator(".tools .t-brush.on").count();
+  const editor = await page.locator(".text-editor-layer.open").count();
+  await context.close();
+  assert.equal(frames, 0);
+  assert.equal(brush, 1);
+  assert.equal(editor, 0, "no new box");
+});
+
+await check("tap the chosen box to change its words", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo");
+  await tap(cdp, page.locator(".text-box.on"));
+  await page.locator(".text-editor-layer.open").waitFor();
+  const value = await page.locator(".text-input").inputValue();
+  const focused = await page.evaluate(() => document.activeElement?.className);
+  await page.keyboard.type(" Oma");
+  await tap(cdp, button(page, "Done"));
+  await sleep(300);
+  await tap(cdp, page.locator(".text-box.on"));
+  const changed = await page.locator(".text-input").inputValue();
+  await context.close();
+  assert.equal(value, "Hallo");
+  assert.equal(focused, "text-input", "keyboard up at once");
+  assert.equal(changed, "Hallo Oma");
+});
+
+await check("handles stay whole and on screen at the corner of a round label", async () => {
+  const { context, page, cdp } = await open({ label: { id: "50round", widthMm: 50, heightMm: 50, round: true } });
+  await write(page, cdp, "Hi", [0.5, 0.5]);
+  const f = await frame(page);
+  const sheet = await boxOf(page.locator(".draw .sheet"));
+  // Drag far past the top-right corner of the page.
+  await drag(cdp, [f.x + f.width / 2, f.y + f.height / 2], [sheet.x + sheet.width + 200, sheet.y - 200]);
+  const del = await boxOf(button(page, "Delete words"));
+  const res = await boxOf(button(page, "Wider or narrower"));
+  const vw = page.viewportSize();
+  const topAt = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute("aria-label"), [del.x + del.width / 2, del.y + del.height / 2]);
+  await context.close();
+  for (const [name, b] of [["delete", del], ["resize", res]]) {
+    assert.ok(b.width >= 47.5 && b.height >= 47.5, `${name} is ${b.width} x ${b.height}`);
+    assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= vw.width && b.y + b.height <= vw.height, `${name} on screen`);
+  }
+  assert.equal(topAt, "Delete words", "nothing covers the delete button");
+});
+
+await check("Review Focus 2: 130 characters in the narrowest box: still 120 characters and grabbable", async () => {
+  const { context, page, cdp } = await open();
+  await tap(cdp, button(page, "Words"));
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.3)));
+  await page.locator(".text-editor-layer.open").waitFor();
+  await page.keyboard.type("x".repeat(130));
+  const length = (await page.locator(".text-input").inputValue()).length;
+  await tap(cdp, button(page, "Done"));
+  await sleep(300);
+  const handle = await boxOf(button(page, "Wider or narrower"));
+  await drag(cdp, [handle.x + handle.width / 2, handle.y + handle.height / 2], [0, handle.y + handle.height / 2]);
+  const f = await frame(page);
+  const sheet = await boxOf(page.locator(".draw .sheet"));
+  const del = await boxOf(button(page, "Delete words"));
+  await context.close();
+  assert.equal(length, 120);
+  const onPageX = Math.min(f.x + f.width, sheet.x + sheet.width) - Math.max(f.x, sheet.x);
+  const onPageY = Math.min(f.y + f.height, sheet.y + sheet.height) - Math.max(f.y, sheet.y);
+  const mm = sheet.width / 30;
+  assert.ok(onPageX >= 8 * mm - 2 && onPageY >= 8 * mm - 2, `8 mm stays on the page: ${onPageX}, ${onPageY}`);
+  assert.ok(f.width >= 10 * mm - 2, `at least 10 mm wide: ${f.width / mm} mm`);
+  assert.ok(del.x >= 0 && del.y >= 0 && del.x + del.width <= 412 && del.y + del.height <= 915, "delete button reachable");
+});
+
+await check("Review Focus 4: the editor covers undo, and undo during a drag does nothing", async () => {
+  const { context, page, cdp } = await open();
+  await tap(cdp, button(page, "Words"));
+  await tapAt(cdp, ...(await onPage(page, 0.5, 0.3)));
+  await page.locator(".text-editor-layer.open").waitFor();
+  const undo = await boxOf(button(page, "One step back"));
+  const covered = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".text-editor-layer"), [undo.x + undo.width / 2, undo.y + undo.height / 2]);
+  await page.keyboard.type("Hallo");
+  await tap(cdp, button(page, "Done"));
+  await sleep(300);
+  // One finger drags the box; meanwhile undo is clicked (a mouse: Chrome makes no click from a second finger).
+  const f = await frame(page);
+  const a = [f.x + f.width / 2, f.y + f.height / 2];
+  const u = [undo.x + undo.width / 2, undo.y + undo.height / 2];
+  await touch(cdp, "touchStart", [a]);
+  for (let i = 1; i <= 5; i++) {
+    await touch(cdp, "touchMove", [[a[0], a[1] + i * 12]]);
+    await sleep(16);
+  }
+  await page.evaluate(() => {
+    window.undoClicks = 0;
+    document.querySelector('[aria-label="One step back"]').addEventListener("click", () => window.undoClicks++);
+  });
+  await page.mouse.click(u[0], u[1]);
+  await sleep(60);
+  await touch(cdp, "touchMove", [[a[0], a[1] + 70]]);
+  await touch(cdp, "touchEnd", []);
+  await sleep(300);
+  assert.equal(await page.evaluate(() => window.undoClicks), 1, "undo really was clicked during the drag");
+  // Two steps: the move, then the new box.
+  await tap(cdp, button(page, "One step back"));
+  await tap(cdp, button(page, "One step back"));
+  await sleep(300);
+  const left = await layer(page, "text");
+  await context.close();
+  assert.ok(covered, "the editor lies over the undo button");
+  assert.equal(left.drawn, 0, "the box can still be undone completely");
+});
+
+await check("Review Focus 5: the frame follows the box when the screen turns", async () => {
+  const { context, page, cdp } = await open();
+  await write(page, cdp, "Hallo", [0.4, 0.3]);
+  const share = async () => {
+    const f = await frame(page);
+    const s = await boxOf(page.locator(".draw .sheet"));
+    return [(f.x - s.x) / s.width, (f.y - s.y) / s.height, f.width / s.width];
+  };
+  const upright = await share();
+  await page.setViewportSize({ width: 915, height: 412 });
+  await sleep(600);
+  const sideways = await share();
+  await context.close();
+  upright.forEach((v, i) => assert.ok(Math.abs(v - sideways[i]) < 0.01, `same place on the page: ${upright} vs ${sideways}`));
 });
 
 await browser.close();
