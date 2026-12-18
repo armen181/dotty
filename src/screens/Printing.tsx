@@ -114,6 +114,7 @@ function PrintingJob({ request }: { request: PrintRequest }) {
     }
     ctx.drawImage(request.picture.paint, fit.x, fit.y, fit.width, fit.height);
     ctx.drawImage(request.picture.lines, fit.x, fit.y, fit.width, fit.height);
+    ctx.drawImage(request.picture.text, fit.x, fit.y, fit.width, fit.height);
     setMiniUrl(colors.toDataURL());
 
     const asUrl = (bitmap: typeof job.printBmp) => {

@@ -1,6 +1,7 @@
 import { PaintEngine, type RunFill } from "../core/paintEngine.ts";
 import { fillInWorker } from "../core/fillClient.ts";
 import type { PhotoLook } from "../core/photoLooks.ts";
+import type { TextBox } from "../core/textLayout.ts";
 import { DEFAULT_LABEL, geometryFor, type Label, type Orientation } from "./label.ts";
 
 export type Picture = {
@@ -13,6 +14,9 @@ export type Picture = {
   paint: HTMLCanvasElement;
   live: HTMLCanvasElement;
   lines: HTMLCanvasElement;
+  /** Text boxes, drawn from `texts` (texts.ts). On top of everything. */
+  text: HTMLCanvasElement;
+  texts: TextBox[];
   engine: PaintEngine;
   /** Set by the camera screen; the default photo look is used when omitted. */
   photoLook?: PhotoLook;
@@ -49,6 +53,7 @@ export function createPicture(label: Label = DEFAULT_LABEL, orientation: Orienta
   const paint = canvas(width, height);
   const live = canvas(width, height);
   const lines = canvas(width, height);
+  const text = canvas(width, height);
   const engine = new PaintEngine({ paint, lines, live });
   engine.runFill = sharedFill ??= fillInWorker();
   return {
@@ -61,6 +66,8 @@ export function createPicture(label: Label = DEFAULT_LABEL, orientation: Orienta
     paint,
     live,
     lines,
+    text,
+    texts: [],
     engine,
   };
 }
@@ -77,13 +84,18 @@ export function colourCanvas(picture: Picture, width = picture.width, height = p
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, width, height);
-  for (const layer of [picture.photo, picture.paint, picture.lines]) ctx.drawImage(layer, 0, 0, width, height);
+  for (const layer of [picture.photo, picture.paint, picture.lines, picture.text]) ctx.drawImage(layer, 0, 0, width, height);
   return c;
 }
 
-/** True when there is no paint, line art or photo on the page yet. */
+/** True when there is no paint, line art, photo or words on the page yet. */
 export function isPictureEmpty(picture: Picture): boolean {
-  return !canvasHasPixels(picture.paint) && !canvasHasPixels(picture.lines) && !canvasHasPixels(picture.photo);
+  return (
+    !picture.texts.some((b) => b.text.trim()) &&
+    !canvasHasPixels(picture.paint) &&
+    !canvasHasPixels(picture.lines) &&
+    !canvasHasPixels(picture.photo)
+  );
 }
 
 export function layerCanvases(picture: Picture): [string, HTMLCanvasElement][] {
@@ -92,5 +104,6 @@ export function layerCanvases(picture: Picture): [string, HTMLCanvasElement][] {
     ["paint", picture.paint],
     ["live", picture.live],
     ["lines", picture.lines],
+    ["text", picture.text],
   ];
 }

@@ -7,6 +7,7 @@ import {
 import { photoToBits } from "../core/photoLooks.ts";
 import type { Label } from "./label.ts";
 import { canvasHasPixels, type Picture } from "./picture.ts";
+import { textParts } from "./texts.ts";
 import {
   composePreview,
   previewPlanFor,
@@ -62,6 +63,7 @@ export function composePicturePreview(
     orientation: picture.orientation,
     paint,
     lines,
+    ...textParts(picture),
   };
   const plan = previewPlanFor(pictureData, label, dpmm, headDots);
   const photoBits = scaledPhotoBits(picture, plan.fit, dpmm);

@@ -273,6 +273,7 @@ function PreviewLabel({
     }
     colorsCtx.drawImage(picture.paint, fit.x, fit.y, fit.width, fit.height);
     colorsCtx.drawImage(picture.lines, fit.x, fit.y, fit.width, fit.height);
+    colorsCtx.drawImage(picture.text, fit.x, fit.y, fit.width, fit.height);
 
     progressRef.current = 0;
     targetRef.current = 0;

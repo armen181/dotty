@@ -2,6 +2,8 @@ import { createStore, del, get, set } from "idb-keyval";
 import { geometryFor, normaliseLabel, type Label, type Orientation } from "../app/label.ts";
 import { applyPhotoLook } from "../app/photo.ts";
 import { createPicture, type Picture } from "../app/picture.ts";
+import { redrawTextLayer } from "../app/texts.ts";
+import type { TextBox } from "../core/textLayout.ts";
 import { useApp } from "../app/store.ts";
 
 const store = createStore("dotty-pictures", "pictures");
@@ -24,6 +26,8 @@ export type SavedPicture = {
   printed: number;
   /** Id of the ready-made sketch, so the sketch screen can show the child's own version. */
   sketch?: string;
+  /** Text boxes, kept as words so they stay editable. Older pictures have none. */
+  texts?: TextBox[];
 };
 
 export type SaveResult =
@@ -71,6 +75,7 @@ function makeThumb(picture: Picture): HTMLCanvasElement {
   }
   ctx.drawImage(picture.paint, 0, 0, w, h);
   ctx.drawImage(picture.lines, 0, 0, w, h);
+  ctx.drawImage(picture.text, 0, 0, w, h);
   return c;
 }
 
@@ -113,6 +118,7 @@ async function buildRecord(picture: Picture, existing?: SavedPicture): Promise<S
   };
   if (photo) record.photo = photo;
   if (picture.sketch) record.sketch = picture.sketch;
+  if (picture.texts.length) record.texts = picture.texts.map((b) => ({ ...b }));
   return record;
 }
 
@@ -252,5 +258,7 @@ export async function loadPicture(record: SavedPicture): Promise<Picture> {
     bitmap.close?.();
     applyPhotoLook(picture, source, record.photo.look);
   }
+  if (Array.isArray(record.texts)) picture.texts = record.texts.map((b) => ({ ...b }));
+  await redrawTextLayer(picture);
   return picture;
 }
