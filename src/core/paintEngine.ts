@@ -6,7 +6,7 @@ import { fillRegion, nearestFree } from "./floodFill.ts";
 /** Drawing pixels per millimetre of label. 24 = three times a 203 dpi printer. */
 export const DOC_PX_PER_MM = 24;
 
-export type Tool = "brush" | "fill" | "sticker" | "eraser";
+export type Tool = "brush" | "fill" | "sticker" | "eraser" | "text";
 export type BrushKind = "crayon" | "marker" | "rainbow" | "stars";
 export type Layers = { paint: HTMLCanvasElement; lines: HTMLCanvasElement; live: HTMLCanvasElement };
 /** Same arguments as fillRegion. May answer later, for example from a worker. */
@@ -14,6 +14,8 @@ export type RunFill = (...job: Required<Parameters<typeof fillRegion>>) => Promi
 /** What a finished fill replaced, and where the finger was (page pixels). For the spreading-paint effect. */
 export type FillPatch = { x: number; y: number; before: ImageData; atX: number; atY: number };
 type Patch = { layer: "paint" | "lines"; x: number; y: number; before: ImageData }[];
+/** A pixel patch, or a function that puts something else back (text boxes). */
+type UndoStep = Patch | (() => void);
 type Box = { x0: number; y0: number; x1: number; y1: number };
 
 /** Stroke widths in label millimetres: small, medium (default), large. */
@@ -52,7 +54,7 @@ export class PaintEngine {
   /** Paint layer as it was when the eraser touched down. */
   private beforeErase: ImageData | null = null;
   private lastPenAt = -Infinity;
-  private undoStack: Patch[] = [];
+  private undoStack: UndoStep[] = [];
   private frame = 0;
   private readonly layers: Layers;
 
@@ -92,6 +94,8 @@ export class PaintEngine {
 
   private down(e: PointerEvent, el: HTMLElement) {
     e.preventDefault();
+    // Text boxes have their own handles over the page; the engine stays out of the way.
+    if (this.tool === "text") return;
     if (e.pointerType === "pen") this.lastPenAt = e.timeStamp;
     // One finger draws. Resting palms and extra fingers are ignored, and touch is ignored while a pen is in use.
     if (this.activePointer !== null || this.filling || (e.pointerType === "touch" && e.timeStamp - this.lastPenAt < 10_000)) return;
@@ -239,7 +243,8 @@ export class PaintEngine {
     if (!n || n > this.maxFillShare * w * h) return this.onEffect("blocked", clientX, clientY);
     this.remember({ x0, y0, x1, y1 }, ["paint"]);
     this.ctx.paint.putImageData(paint, 0, 0);
-    const last = this.undoStack.at(-1)?.[0];
+    const top = this.undoStack.at(-1);
+    const last = typeof top === "function" ? undefined : top?.[0];
     if (last) this.onFilled({ x: last.x, y: last.y, before: last.before, atX: x, atY: y });
     this.onChange();
   }
@@ -259,15 +264,27 @@ export class PaintEngine {
     if (width <= 0 || height <= 0) return;
     const before = (layer: "paint" | "lines") =>
       from ? crop(from, x, y, width, height) : this.ctx[layer].getImageData(x, y, width, height);
-    this.undoStack.push(layers.map((layer) => ({ layer, x, y, before: before(layer) })));
+    this.keep(layers.map((layer) => ({ layer, x, y, before: before(layer) })));
+  }
+
+  private keep(step: UndoStep) {
+    this.undoStack.push(step);
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
+  }
+
+  /** A change that is not pixels (a text box). `undo` puts it back. Counts towards the same 20 steps. */
+  pushUndo(undo: () => void) {
+    this.keep(undo);
+    this.onChange();
   }
 
   undo() {
     if (this.filling || this.activePointer !== null) return;
-    const patch = this.undoStack.pop();
-    patch?.forEach((p) => this.ctx[p.layer].putImageData(p.before, p.x, p.y));
-    if (patch) this.onChange();
+    const step = this.undoStack.pop();
+    if (!step) return;
+    if (typeof step === "function") step();
+    else step.forEach((p) => this.ctx[p.layer].putImageData(p.before, p.x, p.y));
+    this.onChange();
   }
 }
 
