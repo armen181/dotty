@@ -55,4 +55,9 @@ describe("cssFont", () => {
     expect(f).toContain('"Noto Serif Variable"');
     expect(cssFont({ font: "round", size: 2, bold: false, italic: false, ink: 1 }, 50).startsWith("normal 500 50px ")).toBe(true);
   });
+
+  it("keeps the pixel font light enough that its letters stay open", () => {
+    expect(cssFont({ font: "pixel", size: 0, bold: false, italic: false, ink: 1 }, 84).startsWith("normal 400 84px ")).toBe(true);
+    expect(cssFont({ font: "pixel", size: 0, bold: true, italic: false, ink: 1 }, 84).startsWith("normal 600 84px ")).toBe(true);
+  });
 });

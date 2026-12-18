@@ -31,8 +31,12 @@ export const TEXT_FONTS: readonly TextFont[] = ["round", "classic", "pixel", "ha
 
 export const textPx = (size: TextStyle["size"]): number => TEXT_SIZES_MM[size] * DOC_PX_PER_MM;
 
+/** The pixel font fills its letters in from about 700, so it stays lighter. */
+export const textWeight = (style: Pick<TextStyle, "font" | "bold">): number =>
+  style.font === "pixel" ? (style.bold ? 600 : 400) : style.bold ? 800 : 500;
+
 export function cssFont(style: TextStyle, px: number): string {
-  return `${style.italic ? "italic" : "normal"} ${style.bold ? 800 : 500} ${px}px ${FONT_STACKS[style.font]}`;
+  return `${style.italic ? "italic" : "normal"} ${textWeight(style)} ${px}px ${FONT_STACKS[style.font]}`;
 }
 
 export type Measure = (text: string) => number;

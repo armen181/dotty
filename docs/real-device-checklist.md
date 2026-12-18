@@ -14,6 +14,10 @@ None of these could be tested without hardware. Fill in results on a real B1/B21
 | 8 | Printer switches itself off: is silent reconnect good enough? | longer auto-off via `client.setAutoShutdownTime()` | Automated silent-reconnect test passes; hardware confirmation open |
 | 9 | Fill speed on a mid-range phone | half resolution (7.2) | Desktop/worker tests pass; needs mid-range phone measurement |
 | 10 | Two or three children of different ages, watched without helping | change the design, not the child | Needs real children |
+| 11 | Words: the keyboard opens on the first tap on iPhone and iPad (Safari and the home-screen app) | focus must happen inside the tap (`TextEditor` stays mounted; `startText`/`openText` focus first) | Needs iPhone/iPad |
+| 12 | Words: the editor stays above the keyboard on Android and iPhone, and choosing a font or colour does not drop the keyboard | `visualViewport` handling in `TextEditor.tsx` | Chromium short-screen check passes; needs devices |
+| 13 | Words: printed text at 3.5 and 5 mm is readable on B1 and B21, in all five fonts | raise the smallest size, or swap Pixel (Tiny5) for Handjet | Needs hardware |
+| 14 | Words on a photo: readable on the sticker | widen the white edge (`EDGE_MM`) | Unit test passes (paper ring around letters); needs hardware |
 
 Hardware checks require a real printer and devices and could not be run in this environment.
 

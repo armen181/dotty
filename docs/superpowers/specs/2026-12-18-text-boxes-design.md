@@ -86,7 +86,7 @@ While a box is selected, the crayon row highlights that box's colour. The colour
 - Hit area of a box: its rectangle, at least 48 screen px tall and wide, so small text can still be grabbed.
 - Delete button: top-right corner of the frame. Resize handle: bottom-right corner. Both are round, 48 screen px, whatever the zoom.
 - A box can be dragged partly off the page, but at least 8 mm of it stays on the page so it can always be grabbed back. What lies off the page, or in the 1 mm margin, or outside a round label, does not print, as with drawing.
-- New box: width 60 % of the page width, centred on the tap, moved inside the page if needed.
+- New box: width 90 % of the page width, centred on the tap, moved inside the page if needed. *(Changed from 60 % while building: on the 30 mm-wide upright page, 60 % broke short words mid-word.)*
 
 ### 5.3 Editor panel
 
@@ -108,7 +108,7 @@ While a box is selected, the crayon row highlights that box's colour. The colour
 - **✓ or tapping the dimmed page** closes the editor and keeps the result. If the text is empty, the box is removed (a new one is simply not created).
 - **The typing area and ✓ must stay visible above the keyboard** on every listed screen, including 844 x 340. Use `visualViewport` to place the panel; the style rows may scroll sideways on small screens.
 - The keyboard must open on the first tap on iPhone and iPad. Safari only opens it when focus happens inside the user's tap, so focus the textarea synchronously in the tap handler, for example by keeping it mounted, not in a React effect.
-- Defaults for a new box: Round font, size index 2 (7 mm), not bold, not italic, colour = the current crayon. The next new box on the same page starts with the style of the last box edited, so a parent can write several lines alike.
+- Defaults for a new box: Round font, size index 1 (5 mm; changed from 7 mm while building, for the same reason), not bold, not italic, colour = the current crayon. The next new box on the same page starts with the style of the last box edited, so a parent can write several lines alike.
 
 ### 5.4 Fonts
 
@@ -121,7 +121,7 @@ While a box is selected, the crayon row highlights that box's colour. The colour
 | Bubbles | Rubik Bubbles | falls back to Noto Sans Armenian | `@fontsource/rubik-bubbles` | 400 only |
 
 - Each style is a CSS font stack ending in the Round fonts, so missing letters fall back to them. The same stack is used for the textarea and the canvas.
-- Weights: normal 500, bold 800 where the font has them. Where a font has no bold or italic face, the browser synthesises it in both the textarea and the canvas; that is acceptable.
+- Weights: normal 500, bold 800 where the font has them; Pixel uses 400 and 600, because Tiny5 fills its letters in from about 700. Font samples show each font at its normal weight. Where a font has no bold or italic face, the browser synthesises it in both the textarea and the canvas; that is acceptable.
 - Before drawing on canvas, wait for `document.fonts.load(font, text)` for every box, so the subset files for the letters used are loaded. All files come from the precache when offline.
 - Only the subsets the app needs go into the build and precache: latin, latin-ext, cyrillic, cyrillic-ext, armenian. The fonts may add at most about 600 KB to the offline download.
 - All five are SIL OFL 1.1: add them to the licences (SPEC 21, About).
@@ -135,7 +135,7 @@ While a box is selected, the crayon row highlights that box's colour. The colour
 
 ### 5.5 Sizes and look
 
-- Five sizes, as font size in label millimetres: **3.5, 5, 7, 10, 14**. Default 7. Size buttons show a growing "A".
+- Five sizes, as font size in label millimetres: **3.5, 5, 7, 10, 14**. Default 5. Size buttons show a growing "A".
 - Line height 1.2 times the font size. Text is centred in its box, horizontally.
 - Wrapping: at spaces and after a hyphen; a word wider than the box breaks between letters; typed line breaks are kept. German compound words ("Geburtstagsüberraschung") are the usual case for the letter break. Box width at least 10 mm and at most the page width.
 - **White edge:** every letter gets a white edge 0.5 mm wide, drawn under the letters. It shows on screen and clears everything below it (paint, outlines, photo dots) on the print, so words stay readable on photos and coloured areas. On white paper it is invisible. Always on, no setting.

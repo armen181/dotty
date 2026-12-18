@@ -64,7 +64,7 @@ Rules for the developer:
 | Android only | simplest | iPhones cannot print | rejected |
 | Native wrapper with Capacitor | most reliable on iOS | Mac, Xcode, developer account, app review | possible later; the printer code accepts another client (section 11.6) |
 
-**Not in version 1:** accounts, sharing between devices, cloud saving, social features, text typing, multi-page printing, purchases, D11/D110 strip labels.
+**Not in version 1:** accounts, sharing between devices, cloud saving, social features, multi-page printing, purchases, D11/D110 strip labels.
 
 **The app has failed if:** a 4-year-old cannot make a first mark within 10 seconds of opening it, a child loses a drawing, or the label looks different from the preview.
 
@@ -221,8 +221,9 @@ There is always one **current label**. It is chosen in this order:
 | `paint` | strokes and fills | **yes** |
 | `live` | the stroke being drawn | - |
 | `lines` | sketch outlines, stamps, "colour me in" photo lines | no |
+| `text` | typed words with a thin white edge, drawn from the picture's text boxes (7.5) | no |
 
-Outlines sit on top, so a child can scribble over a lion and the lion stays visible, even during the stroke. Eraser and fill never damage outlines. Undo does cover stamps.
+Outlines sit on top, so a child can scribble over a lion and the lion stays visible, even during the stroke. Eraser and fill never damage outlines. Undo does cover stamps. Words sit above everything; brush, fill and eraser never change them.
 
 ---
 
@@ -402,14 +403,14 @@ The first tap on this screen also unlocks sound, and on Android enters full scre
 | [home][undo]     [ PRINT ]|   |[home][undo]+--------------------+[ PRINT  ]|
 | +-----------------------+ |   |[brush][fill]|                   | o  o  o  |
 | |                       | |   |[stamp][erase|      page         | o  o  o  |
-| |                       | |   |[big]        |                   | o  o  o  |
+| |                       | |   |[Aa][big]    |                   | o  o  o  |
 | |         page          | |   |            +--------------------+ o  o  o  |
 | |                       | |   +--------------------------------------------+
 | |                       | |
 | +-----------------------+ |     sideways tablet: tools in one column on the
 |  o   o   o   o   o   o    |     left, crayons in two columns on the right,
 |  o   o   o   o   o   o    |     home/undo and PRINT in a bar on top
-|[br][fill][st][er][line][big]|
+|[br][fill][st][er][Aa][big] |
 +---------------------------+
 ```
 
@@ -437,7 +438,7 @@ Elements:
 | Fill | selects, speaks its name |
 | Stamps | selects and opens the stamp tray (7.3) |
 | Eraser | selects. Second tap: same three sizes. |
-| Line thickness | always visible: a wavy line in the current crayon colour, as thick as the line will be. Each tap: medium, thick, thin, medium again. The same size is used by the brush, eraser and stamps. If the paint bucket was active, switches to the brush. |
+| Words | selects the text tool (7.5). The icon shows the first letter of the child's alphabet, upper and lower case ("Aa", "Աա", "Аа"). Line thickness is chosen with the second tap on the brush (brush tray) or the eraser, and in big paper. |
 | Big paper | see below |
 | Crayon | selects. If the eraser was active, switches back to the last brush. |
 
@@ -521,11 +522,12 @@ Implemented in `paintEngine.ts`, including everything in 7.2 and 7.4. The trays,
 const engine = new PaintEngine({ paint, lines, live });   // three canvases of the same page size
 const detach = engine.attach(pageElement);                // the element that holds them: photo, paint, live, lines
 engine.runFill = fillInWorker();                          // from fillClient.ts
-engine.tool = "brush" | "fill" | "sticker" | "eraser";
+engine.tool = "brush" | "fill" | "sticker" | "eraser" | "text";  // "text": the engine ignores the page (7.5)
 engine.brush = "crayon" | "marker" | "rainbow" | "stars";
 engine.ink = INKS[n]; engine.size = 0 | 1 | 2; engine.sticker = imageElement;
 engine.maxFillShare = 1;                                  // 0.5 on photo and comic pages
 engine.onChange = () => {};  engine.onEffect = (kind, x, y) => {};  engine.undo(); engine.canUndo;
+engine.pushUndo(() => { /* put a text box back */ });     // non-pixel undo steps share the 20-step limit
 ```
 
 Canvas width and height are page pixels; CSS scales them. Do not multiply by `devicePixelRatio`.
@@ -568,6 +570,32 @@ Tray with tabs: the 10 sketch categories, then letters, then numbers.
 - After a stylus is used, fingers are ignored for drawing for 10 s.
 - A stroke that leaves the page continues when it comes back.
 - If the system interrupts a stroke, keep what was drawn.
+
+### 7.5 Text
+
+Added on 18 December 2026 at the product owner's request. Full design: `docs/superpowers/specs/2026-12-18-text-boxes-design.md`.
+
+Words are kept as data (`picture.texts`), so they stay editable for ever, also after reopening a picture from My pictures. One layout function (`textLayout.ts`) draws them for the screen, the thumbnails, sharing and the print, so the sticker wraps exactly like the screen.
+
+- **Write:** tap Words, then tap the page. A panel opens at the top with the keyboard: a typing field in the real style, five fonts, five sizes, bold, italic, the 12 crayons and ✓. Tapping ✓ or the dimmed page finishes. Empty words remove the box and go back to the last brush.
+- **On the page** (Words tool on): every box has a faint dashed outline. Tap a box to choose it: a dashed frame, a delete button (top right) and a resize handle (bottom right), both 48 px, always whole and on screen. Drag the box to move it. The handle changes the width; the words re-wrap and the height follows. Tap the chosen box to change its words. Tap beside it: the frame goes and the brush comes back.
+- **Crayons below the page** with Words on: recolour the chosen box, or set the colour of the next one. Words stay chosen.
+- **Undo:** adding, one editing session, one move, one resize, a recolour and delete are one step each.
+- **Fonts:**
+
+  | Font | Latin, Cyrillic | Armenian |
+  |---|---|---|
+  | Round | Nunito | Noto Sans Armenian |
+  | Classic | Noto Serif | Noto Serif Armenian |
+  | Pixel | Tiny5 | Tiny5 |
+  | Hand | Pangolin | falls back to Round |
+  | Bubbles | Rubik Bubbles | falls back to Round |
+
+  The samples show "Aa", "Аа" or "Աա". In Armenian, Hand and Bubbles show "Aa", because they have no Armenian letters. Bold and italic are made by the browser where a font has no such face. Pixel uses weights 400 and 600 (heavier fills its letters in).
+- **Sizes:** 3.5, 5, 7, 10 and 14 mm. New box: 5 mm, 90 % of the page wide, centred on the tap; Round, the current crayon. The next new box starts with the style of the last one.
+- **Rules:** at most 120 characters, line breaks allowed. Wrapping at spaces and after hyphens; a word wider than the box breaks between letters. Box width 10 mm to the page width; at least 8 mm of a box stays on the page.
+- **White edge:** every letter has a 0.5 mm white edge. On the print it leaves paper under and around the letters, so words stay readable on photos and colours.
+- Big paper shows the words but has no Words tool.
 
 ---
 
@@ -625,7 +653,7 @@ If the photo is very dark (average below 60 of 255), show a sun icon and say `to
 
 ```ts
 // 1. Dots in the orientation the child sees. This is the preview.
-let page = renderLabel({ paint, lines, photoBits, width, height, dpmm });
+let page = renderLabel({ paint, lines, text, clear, photoBits, width, height, dpmm });  // text, clear: drawTexts() "letters" and "clear"
 page = placeOn(page, labelWidth, labelHeight);                    // only if the picture was made for another label (4.3)
 page = trimEdges(page, Math.round(1 * dpmm), label.round);         // 1 mm safety margin, round labels
 show(bitmapToRgba(page));
@@ -639,8 +667,9 @@ How it works, so you can debug it:
 
 1. Every page pixel is matched to the nearest crayon. Transparent means paper.
 2. Pixels are grouped into print dots by vote. A dot is inked from 40 % cover, so thin lines survive.
-3. Each crayon area gets its pattern and a black rim.
-4. The photo shows only where nothing was drawn.
+3. Words: under `clear` (letters and their white edge) everything becomes paper; the letters then take their crayon.
+4. Each crayon area gets its pattern and a black rim.
+5. The photo shows only where nothing was drawn and no word's edge lies.
 
 Measured: 22 to 30 ms for one label on the development computer.
 
@@ -871,6 +900,7 @@ type Picture = {
   photo?: { grey: Blob; look: "photo" | "comic" };
   thumb: Blob;                                      // 320 px, colour
   printed: number;
+  texts?: TextBox[];                                // words, style, position and width (7.5); older pictures have none
 };
 ```
 
@@ -982,7 +1012,7 @@ None of this could be tested while writing. Treat it as open.
 |---|---|---|
 | niimbluelib, and the B1 recording in `simulatedPrinter.ts` | MIT, (c) 2024 MultiMote | include the licence text |
 | Sketches and icons | OpenMoji, CC BY-SA 4.0 | show in About: "Sketches and icons by OpenMoji, the open-source emoji and icon project. License: CC BY-SA 4.0", with links. Changed versions of these drawings must stay under the same licence. |
-| Nunito, Noto Sans Armenian | OFL 1.1 | include the licence text |
+| Nunito, Noto Sans Armenian, Noto Serif, Noto Serif Armenian, Tiny5, Pangolin, Rubik Bubbles | OFL 1.1 | include the licence text |
 | React, Zustand, perfect-freehand | MIT | include the licence text |
 | idb-keyval | Apache 2.0 | include the licence text |
 

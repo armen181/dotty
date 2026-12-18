@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { INKS, INK_BY_ID } from "../core/inks.ts";
 import { PHRASES, type Lang, type PhraseKey } from "../core/phrases.ts";
-import { FONT_STACKS, TEXT_FONTS, TEXT_MAX, type TextBox, type TextFont } from "../core/textLayout.ts";
+import { FONT_STACKS, TEXT_FONTS, TEXT_MAX, textWeight, type TextBox, type TextFont } from "../core/textLayout.ts";
 
 type Props = {
   /** Stays mounted while the Words tool is on, so the textarea can take focus inside the tap (iPhone keyboards need that). */
@@ -59,7 +59,7 @@ export function TextEditor({ open, box, lang, textareaRef, onChange, onDone }: P
   const look = box
     ? ({
         fontFamily: FONT_STACKS[box.font],
-        fontWeight: box.bold ? 800 : 500,
+        fontWeight: textWeight(box),
         fontStyle: box.italic ? "italic" : "normal",
         color: INK_BY_ID.get(box.ink)?.hex,
       } as CSSProperties)
@@ -100,7 +100,7 @@ export function TextEditor({ open, box, lang, textareaRef, onChange, onDone }: P
             <button
               key={font}
               className={`text-choice text-font${box?.font === font ? " on" : ""}`}
-              style={{ fontFamily: FONT_STACKS[font] }}
+              style={{ fontFamily: FONT_STACKS[font], fontWeight: textWeight({ font, bold: false }) }}
               {...choice(box?.font === font, t(FONT_NAMES[font]))}
               onClick={() => change({ font })}
             >
