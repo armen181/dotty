@@ -388,7 +388,7 @@ Common to all screens: 8 px top and bottom padding plus safe areas, 12 px at the
 
 At 390 x 664 the cards are 366 x 177. At 1180 x 746 they are 369 x 618, side by side.
 
-The first tap on this screen also unlocks sound, and on Android enters full screen. Dotty says `hello` once per visit, after that first tap.
+The first tap on this screen also unlocks sound, and on Android enters full screen (once per visit, see section 17). Dotty says `hello` once per visit, after that first tap.
 
 ### 6.2 Sketches
 
@@ -451,7 +451,7 @@ Autosave: 1.5 s after the last change, when leaving the screen, and on `visibili
 ### 6.4 Camera
 
 - Live picture fills the page shape (same ratio as the label) in the centre, with rounded corners and a thick white frame. Everything outside is coral, so the child sees exactly what will be on the label.
-- Bottom centre: shutter, 96 px, white ring with a coral centre. Bottom left: back. Bottom right: flip camera.
+- Bottom centre: shutter, 96 px, white ring with a coral centre. Bottom left: back, then Photos (🖼, opens the device's pictures; parents can switch it off). Bottom right: flip camera.
 - On a sideways device these three sit in a column on the right.
 - Shutter: says `smile`, big numbers 3-2-1 over the picture, white flash, then Looks.
 
@@ -463,6 +463,7 @@ Details in section 9.
 - Below, three pictures of the child's own photo in the three styles. The chosen one has an ink border. Tapping speaks the name; no words are shown.
 - Green tick button, 84 px high: continue to Draw, with the photo in place and the brush active.
 - Back button: take the photo again.
+- **A picture picked from the device** can be fitted here: drag the big preview to move it, − and + to zoom, from the whole picture (white around it) to 4 times the filled view. It starts filled and centred. The big preview shows the dots while moving; the three small looks follow when the finger lifts. Design: `docs/superpowers/specs/2026-12-19-photos-and-full-screen-design.md`.
 
 ### 6.6 Preview: "this is how your sticker will look"
 
@@ -647,7 +648,9 @@ Seasonal touch: in December show `party` first, in October `fairy` first.
 
 Keep the captured grey picture with the saved drawing. If the connected printer has a different resolution, the look is calculated again.
 
-If the camera is refused or missing: Dotty closes the eyes and says `cameraClosed`, with a button that opens `<input type="file" accept="image/*" capture="user">`. Parents can also allow "choose from photos".
+If the camera is refused or missing: Dotty closes the eyes and says `cameraClosed`, with a button that opens `<input type="file" accept="image/*" capture="user">`, and the Photos button.
+
+**Pictures from the device** (Photos button, allowed by default, parents can switch it off): the file is scaled to at most 2048 px on its long side and fitted on the Looks screen (6.5); the fitted page-dot picture then goes the same way as a camera photo. A file the browser cannot read: Dotty says `oops`, nothing else happens. If parents switch the camera off but allow photos, the Camera card stays and opens only Photos and back.
 
 If the photo is very dark (average below 60 of 255), show a sun icon and say `tooDark`. Do not block.
 
@@ -878,7 +881,8 @@ Calm cream page with normal text sizes, one scrolling column, at most 640 px wid
 | Label | size pictures from 4.2, or custom; remembered per roll barcode |
 | Print | darkness 1 to 5 (default 3); alignment left/right and up/down, -3 to 3 mm in steps of 0.25 |
 | Limits | copies per picture; stickers per day |
-| Camera | allowed or not; choose from photos allowed or not (default: not) |
+| Camera | allowed or not; choose from photos allowed or not (default: allowed since 19 December 2026; older saved settings are switched to allowed once) |
+| Full screen | Android only: on or off (default on). With a note that the browser always shows how to leave full screen, and that the installed app opens in full screen without it. |
 | Sound | effects; voice; language |
 | Pictures | number saved; save all as files; delete all (asks again) |
 | Trouble | print method: automatic (default), `B1`, `B21_V1`, `D110M_V4` |
@@ -939,7 +943,7 @@ Children's data laws (GDPR in Europe, COPPA in the USA) are easiest to meet by c
 | Long press opens a menu or selects text | `-webkit-touch-callout: none; user-select: none`; stop `contextmenu` |
 | Safari bars change the height | use `100dvh`, never `100vh` |
 | Swipe from the screen edge goes back in Safari | cannot be turned off. Keep 12 px free at the sides, and autosave. |
-| Full screen | Android only: `document.documentElement.requestFullscreen({ navigationUI: "hide" })` in a `click` handler, never in `pointerdown`: a finger going down is not a user gesture for browsers. Not for taps inside dialogs, because asking uses up the gesture that the Bluetooth list needs. The device list may end it. Return to full screen on the next tap on home. |
+| Full screen | Android only: `document.documentElement.requestFullscreen({ navigationUI: "hide" })` in a `click` handler, never in `pointerdown`: a finger going down is not a user gesture for browsers. Not for taps inside dialogs, because asking uses up the gesture that the Bluetooth list needs. **At most once per visit**: the browser shows how to leave full screen every time a page enters it, and a page cannot hide that notice. If the child, a device list or the photo picker leaves full screen, it stays so until the app is opened again. Never asked when the app already runs installed in full screen (`(display-mode: fullscreen)`), and never when parents switch it off. |
 | Screen goes dark | wake lock on Draw and Printing; ask again after `visibilitychange` |
 | Firefox on Android returns no combined events | already handled in the engine |
 | Privacy browsers change canvas pixels when reading | small changes are harmless, because colours are matched to the nearest crayon |
