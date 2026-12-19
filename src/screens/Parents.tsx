@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { INKS } from "../core/inks.ts";
 import type { Bitmap1 } from "../core/printPipeline.ts";
 import { APP_VERSION } from "../app/constants.ts";
-import { isApple } from "../app/device.ts";
+import { isAndroid, isApple } from "../app/device.ts";
 import { useInstallAvailable, promptInstall } from "../app/install.ts";
 import { geometryFor, LABELS, normaliseLabel, rememberLabelForRoll, type Label } from "../app/label.ts";
 import { go } from "../app/nav.ts";
@@ -131,6 +131,8 @@ export function Parents() {
   const setCameraOn = useApp((s) => s.setCameraOn);
   const chooseFromPhotos = useApp((s) => s.chooseFromPhotos);
   const setChooseFromPhotos = useApp((s) => s.setChooseFromPhotos);
+  const fullScreen = useApp((s) => s.fullScreen);
+  const setFullScreen = useApp((s) => s.setFullScreen);
   const soundEffects = useApp((s) => s.soundEffects);
   const setSoundEffects = useApp((s) => s.setSoundEffects);
   const voice = useApp((s) => s.voice);
@@ -545,6 +547,17 @@ export function Parents() {
             </a>
           </p>
         </section>
+
+        {isAndroid() && (
+          <section className="parent-card">
+            <h2>{pt("fullScreen", lang)}</h2>
+            <label className="parent-check">
+              <input type="checkbox" checked={fullScreen} onChange={(e) => setFullScreen(e.target.checked)} />
+              <span>{pt("fullScreen", lang)}</span>
+            </label>
+            <p className="parent-hint">{pt("fullScreenHint", lang)}</p>
+          </section>
+        )}
 
         {!apple && installAvailable && (
           <section className="parent-card">

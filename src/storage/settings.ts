@@ -13,7 +13,7 @@ export type PrintMethodChoice = "auto" | "B1" | "B21_V1" | "D110M_V4";
 export const PRINT_METHODS: readonly PrintMethodChoice[] = ["auto", "B1", "B21_V1", "D110M_V4"];
 
 export type Settings = {
-  version: 1;
+  version: 2;
   lang: Lang;
   soundEffects: boolean;
   voice: boolean;
@@ -21,6 +21,8 @@ export type Settings = {
   dailyLimit: number;
   cameraOn: boolean;
   chooseFromPhotos: boolean;
+  /** Android: ask for full screen on the first tap at home. */
+  fullScreen: boolean;
   density: number;
   alignmentX: number;
   alignmentY: number;
@@ -66,14 +68,15 @@ function readLegacyLabel(): Label | null {
 
 export function loadSettings(): Settings {
   const defaults: Settings = {
-    version: 1,
+    version: 2,
     lang: deviceLanguage(),
     soundEffects: true,
     voice: true,
     copiesLimit: 3,
     dailyLimit: 20,
     cameraOn: true,
-    chooseFromPhotos: false,
+    chooseFromPhotos: true,
+    fullScreen: true,
     density: 3,
     alignmentX: 0,
     alignmentY: 0,
@@ -95,8 +98,10 @@ export function loadSettings(): Settings {
       typeof parsed.dailyLimit === "number" && dailyChoices.includes(parsed.dailyLimit)
         ? parsed.dailyLimit
         : defaults.dailyLimit;
+    // Version 1 saved "choose from photos" as false only because that was the default then: it is on now.
+    const before2 = parsed.version !== 2;
     return {
-      version: 1,
+      version: 2,
       lang: isLang(parsed.lang) ? parsed.lang : defaults.lang,
       soundEffects: typeof parsed.soundEffects === "boolean" ? parsed.soundEffects : defaults.soundEffects,
       voice: typeof parsed.voice === "boolean" ? parsed.voice : defaults.voice,
@@ -104,7 +109,8 @@ export function loadSettings(): Settings {
       dailyLimit,
       cameraOn: typeof parsed.cameraOn === "boolean" ? parsed.cameraOn : defaults.cameraOn,
       chooseFromPhotos:
-        typeof parsed.chooseFromPhotos === "boolean" ? parsed.chooseFromPhotos : defaults.chooseFromPhotos,
+        !before2 && typeof parsed.chooseFromPhotos === "boolean" ? parsed.chooseFromPhotos : defaults.chooseFromPhotos,
+      fullScreen: typeof parsed.fullScreen === "boolean" ? parsed.fullScreen : defaults.fullScreen,
       density: Math.round(clamp(parsed.density, 1, 5, defaults.density)),
       alignmentX: quarter(parsed.alignmentX, defaults.alignmentX),
       alignmentY: quarter(parsed.alignmentY, defaults.alignmentY),
@@ -122,7 +128,7 @@ export function loadSettings(): Settings {
 
 export function saveSettings(settings: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...settings, version: 1 }));
+    localStorage.setItem(KEY, JSON.stringify({ ...settings, version: 2 }));
   } catch {
     // Storage can be unavailable; the app keeps working in memory.
   }

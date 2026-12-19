@@ -66,6 +66,8 @@ type AppState = {
   setCameraOn: (cameraOn: boolean) => void;
   chooseFromPhotos: boolean;
   setChooseFromPhotos: (allow: boolean) => void;
+  fullScreen: boolean;
+  setFullScreen: (on: boolean) => void;
   label: Label;
   setLabel: (label: Label) => void;
   copiesLimit: number;
@@ -103,7 +105,7 @@ export const useApp = create<AppState>((set, get) => {
   const persist = () => {
     const s = get();
     saveSettings({
-      version: 1,
+      version: 2,
       lang: s.lang,
       soundEffects: s.soundEffects,
       voice: s.voice,
@@ -111,6 +113,7 @@ export const useApp = create<AppState>((set, get) => {
       dailyLimit: s.dailyLimit,
       cameraOn: s.cameraOn,
       chooseFromPhotos: s.chooseFromPhotos,
+      fullScreen: s.fullScreen,
       density: s.density,
       alignmentX: s.alignmentX,
       alignmentY: s.alignmentY,
@@ -147,6 +150,11 @@ export const useApp = create<AppState>((set, get) => {
     chooseFromPhotos: initial.chooseFromPhotos,
     setChooseFromPhotos: (chooseFromPhotos) => {
       set({ chooseFromPhotos });
+      persist();
+    },
+    fullScreen: initial.fullScreen,
+    setFullScreen: (fullScreen) => {
+      set({ fullScreen });
       persist();
     },
     label: initial.label,

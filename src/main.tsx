@@ -39,13 +39,13 @@ document.addEventListener(
   { capture: true },
 );
 
-// Android: full screen on a tap at home. It must be "click": browsers do not accept a finger going down as a user
+// Android: full screen on the first tap at home (see requestAppFullscreen). It must be "click": browsers do not accept a finger going down as a user
 // gesture. Not inside dialogs, because asking uses up the gesture that the Bluetooth list needs.
 document.addEventListener(
   "click",
   (e) => {
     if (useApp.getState().screen !== "home" || (e.target as Element | null)?.closest('[role="dialog"]')) return;
-    requestAppFullscreen();
+    requestAppFullscreen(useApp.getState().fullScreen);
   },
   { capture: true },
 );

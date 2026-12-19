@@ -19,9 +19,23 @@ export const isIOS = (): boolean => /iPad|iPhone|iPod/.test(navigator.userAgent)
 export const isIOSNonSafari = (): boolean =>
   isIOS() && /CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
 
-export function requestAppFullscreen(): void {
-  if (!isAndroid() || document.fullscreenElement) return;
-  void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
+let fullscreenThisVisit = false;
+
+/**
+ * Android only, and at most once per visit: every time a page enters full screen the browser shows how to leave it,
+ * and a page cannot hide that notice. If the child, a printer list or the photo picker leaves full screen, it stays
+ * so until the app is opened again. The installed app (manifest display "fullscreen") is full screen already and
+ * is never asked, so it shows no notice at all.
+ */
+export function requestAppFullscreen(allowed = true): void {
+  if (!allowed || fullscreenThisVisit || !isAndroid() || document.fullscreenElement) return;
+  if (matchMedia("(display-mode: fullscreen)").matches) return;
+  void document.documentElement
+    .requestFullscreen?.({ navigationUI: "hide" })
+    .then(() => {
+      fullscreenThisVisit = true;
+    })
+    .catch(() => {});
 }
 
 /** Re-renders when a media query starts or stops matching. */

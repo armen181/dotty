@@ -116,11 +116,13 @@ try {
       settings: localStorage.getItem("dotty.settings"),
     }));
     assert.equal(home.lang, "en", "default language fallback");
-    // Change several settings and verify they persist in one object with version 1.
+    // Change several settings and verify they persist in one object with version 2.
     await page.locator(".parent-select select").nth(0).selectOption("de");
     assert.equal(await page.evaluate(() => document.documentElement.lang), "de");
     const settings = await page.evaluate(() => JSON.parse(localStorage.getItem("dotty.settings")));
-    assert.equal(settings.version, 1, "settings version");
+    assert.equal(settings.version, 2, "settings version");
+    assert.equal(settings.chooseFromPhotos, true, "photos allowed by default");
+    assert.equal(settings.fullScreen, true, "full screen on by default");
     assert.equal(settings.lang, "de", "language saved");
     assert.equal(settings.density, 3, "default density 3");
     assert.equal(settings.alignmentX, 0);

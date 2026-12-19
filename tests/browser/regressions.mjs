@@ -200,6 +200,72 @@ await check("full screen opens on the first real finger tap (Android)", async ()
   assert.equal(full, true, "not in full screen");
 });
 
+/** Counts every request to enter full screen, and still lets it happen. */
+const countFullscreen = () => {
+  window.__fsCalls = 0;
+  const original = Element.prototype.requestFullscreen;
+  Element.prototype.requestFullscreen = function (...args) {
+    window.__fsCalls++;
+    return original.apply(this, args);
+  };
+};
+
+await check("full screen is asked once per visit, so its notice shows once (Android)", async () => {
+  const { context, page, cdp } = await open({ ua: ANDROID, init: countFullscreen });
+  // Empty sky on the home screen, so the app stays at home between the taps.
+  await tapAt(cdp, 40, 300);
+  await sleep(800);
+  const first = await page.evaluate(() => ({ calls: window.__fsCalls, full: !!document.fullscreenElement }));
+  await page.evaluate(() => document.exitFullscreen?.().catch(() => {}));
+  await sleep(400);
+  await tapAt(cdp, 40, 300);
+  await sleep(800);
+  const calls = await page.evaluate(() => window.__fsCalls);
+  const screen = await page.locator("main.screen").getAttribute("data-screen");
+  await context.close();
+  assert.deepEqual(first, { calls: 1, full: true }, "the first tap goes full screen");
+  assert.equal(screen, "home", "still at home");
+  assert.equal(calls, 1, "not asked again after leaving full screen");
+});
+
+await check("the installed app, already full screen, is not asked again (no notice)", async () => {
+  const installed = () => {
+    window.__fsCalls = 0;
+    Element.prototype.requestFullscreen = function () {
+      window.__fsCalls++;
+      return Promise.resolve();
+    };
+    const original = window.matchMedia;
+    window.matchMedia = (query) =>
+      query.includes("display-mode: fullscreen")
+        ? { matches: true, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }
+        : original.call(window, query);
+  };
+  const { context, page, cdp } = await open({ ua: ANDROID, init: installed });
+  await tapAt(cdp, 206, 500);
+  await sleep(800);
+  const calls = await page.evaluate(() => window.__fsCalls);
+  await context.close();
+  assert.equal(calls, 0);
+});
+
+await check("parents can switch full screen off", async () => {
+  const off = () => {
+    localStorage.setItem("dotty.settings", JSON.stringify({ version: 2, fullScreen: false }));
+    window.__fsCalls = 0;
+    Element.prototype.requestFullscreen = function () {
+      window.__fsCalls++;
+      return Promise.resolve();
+    };
+  };
+  const { context, page, cdp } = await open({ ua: ANDROID, init: off });
+  await tapAt(cdp, 206, 500);
+  await sleep(800);
+  const calls = await page.evaluate(() => window.__fsCalls);
+  await context.close();
+  assert.equal(calls, 0);
+});
+
 await check("hello is said once per visit, and only when the browser allows sound", async () => {
   const { context, page, cdp } = await open({ init: voiceSpy });
   for (let i = 0; i < 3; i++) {

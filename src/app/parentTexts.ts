@@ -176,6 +176,13 @@ export const PARENT_TEXTS = {
     ru: "Установите Dotty на это устройство, чтобы рисовать на весь экран без панелей браузера.",
     de: "Installiere Dotty auf diesem Gerät, um im Vollbild ohne Browserleisten zu zeichnen.",
   },
+  fullScreen: { en: "Full screen", hy: "Ամբողջ էկրան", ru: "Полный экран", de: "Vollbild" },
+  fullScreenHint: {
+    en: "The browser always shows how to leave full screen; a web page cannot hide that. The installed app opens in full screen without it.",
+    hy: "Զննարկիչը միշտ ցույց է տալիս, թե ինչպես դուրս գալ ամբողջ էկրանից․ կայքը չի կարող դա թաքցնել։ Տեղադրված հավելվածը բացվում է ամբողջ էկրանով՝ առանց այդ հուշման։",
+    ru: "Браузер всегда показывает, как выйти из полноэкранного режима, и сайт не может это скрыть. Установленное приложение открывается на весь экран без этой подсказки.",
+    de: "Der Browser zeigt immer, wie man das Vollbild verlässt; eine Webseite kann das nicht ausblenden. Die installierte App öffnet im Vollbild ohne diesen Hinweis.",
+  },
   about: { en: "About", hy: "Մեր մասին", ru: "О приложении", de: "Über" },
   privacy: {
     en: "Drawings and photos stay on this device. The app sends nothing to us or to anyone else. Pictures go only to your own printer.",
