@@ -141,12 +141,12 @@ try {
     await page.getByRole("button", { name: "Camera" }).waitFor();
     await openParents(page);
     // Language select in parents -> back to English for remaining checks.
-    // Camera off hides Camera card; choose from photos toggles fallback option.
+    // Camera and photos both off hide the Camera card (with photos on, the card stays: tests/browser/photos.mjs).
     const cameraChecks = page.locator(".parent-check");
     const cameraToggle = cameraChecks.filter({ hasText: "Camera allowed" }).locator("input");
     await cameraToggle.uncheck();
     const photosToggle = cameraChecks.filter({ hasText: "Choose from photos allowed" }).locator("input");
-    await photosToggle.check();
+    await photosToggle.uncheck();
     // Limits.
     await page.locator(".parent-seg").nth(0).getByRole("button", { name: "2", exact: true }).click();
     await page.locator(".parent-seg").nth(1).getByRole("button", { name: "5", exact: true }).click();
@@ -170,7 +170,7 @@ try {
     await troubleSelect.selectOption("B1");
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("dotty.settings")));
     assert.equal(saved.cameraOn, false, "camera setting saved");
-    assert.equal(saved.chooseFromPhotos, true, "choose from photos saved");
+    assert.equal(saved.chooseFromPhotos, false, "choose from photos saved");
     assert.equal(saved.copiesLimit, 2, "copies limit saved");
     assert.equal(saved.dailyLimit, 5, "daily limit saved");
     assert.equal(saved.density, 5, "darkness saved");
@@ -184,7 +184,7 @@ try {
     // Effects: camera card hidden on home.
     await page.locator(".parents-top .btn").click();
     await page.locator(".screen.home").waitFor();
-    assert.equal(await page.getByRole("button", { name: "Camera" }).count(), 0, "Camera card hidden when camera off");
+    assert.equal(await page.getByRole("button", { name: "Camera" }).count(), 0, "Camera card hidden when camera and photos are off");
     // Copies limit effect: preview plus disabled at 2.
     await drawQuickPreview(page);
     await page.getByRole("button", { name: "One more" }).click();
@@ -255,7 +255,7 @@ try {
     await page.getByRole("button", { name: "Camera" }).click();
     await page.locator(".camera-error").waitFor();
     assert.equal(await page.locator('input[type="file"]').count(), 2, "capture + choose from photos inputs");
-    assert.equal(await page.getByRole("button", { name: "Choose from photos allowed" }).count(), 1);
+    assert.equal(await page.getByRole("button", { name: "Photos" }).count(), 1);
     console.log("choose from photos setting effect ok");
     await context.close();
   }

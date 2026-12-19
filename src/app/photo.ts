@@ -49,6 +49,7 @@ export function averageBrightness(canvas: HTMLCanvasElement): number {
   return sum / (32 * 32);
 }
 
+/** A picked picture, scaled down to at most 2048 px on its long side. Rejects files the browser cannot read. */
 export async function loadImageFile(file: File): Promise<{ source: HTMLCanvasElement; dark: boolean }> {
   const url = URL.createObjectURL(file);
   try {
@@ -58,15 +59,14 @@ export async function loadImageFile(file: File): Promise<{ source: HTMLCanvasEle
       el.onerror = () => reject(new Error("image load failed"));
       el.src = url;
     });
-    // The crop target is supplied by the caller via the canvas size below; default to 240 x 384 then
-    // the camera screen recrops if needed. Instead we return the whole loaded image ratio.
+    if (!img.naturalWidth || !img.naturalHeight) throw new Error("empty image");
     const canvas = document.createElement("canvas");
-    const maxSide = 640;
+    const maxSide = 2048;
     const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
     canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return { source: canvas, dark: false };
+    return { source: canvas, dark: averageBrightness(canvas) < 60 };
   } finally {
     URL.revokeObjectURL(url);
   }

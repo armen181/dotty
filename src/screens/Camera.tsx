@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
-import { playBeep, playShutter } from "../audio/sounds.ts";
+import { playBeep, playOops, playShutter } from "../audio/sounds.ts";
 import { speak } from "../audio/voice.ts";
-import { pt } from "../app/parentTexts.ts";
 import { currentOrientation } from "../app/picture.ts";
 import { geometryFor } from "../app/label.ts";
 import { go } from "../app/nav.ts";
-import { averageBrightness, captureForOrientation, cropToDots } from "../app/photo.ts";
+import { averageBrightness, captureForOrientation, cropToDots, loadImageFile } from "../app/photo.ts";
 import { usePrinterState } from "../app/printer.ts";
 import { useApp } from "../app/store.ts";
 import { Btn } from "../ui/Btn.tsx";
@@ -20,6 +19,7 @@ export function Camera() {
   const label = useApp((s) => s.label);
   const setCapture = useApp((s) => s.setCapture);
   const chooseFromPhotos = useApp((s) => s.chooseFromPhotos);
+  const cameraOn = useApp((s) => s.cameraOn);
   const printerState = usePrinterState();
   const orientation = useMemo(() => currentOrientation(), []);
   const ready = printerState.status === "ready";
@@ -37,13 +37,14 @@ export function Camera() {
   const pickRef = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   const [facing, setFacing] = useState<"user" | "environment">("user");
-  const [cameraError, setCameraError] = useState(false);
+  // Camera switched off by parents: straight to the screen without a camera (photos only).
+  const [cameraError, setCameraError] = useState(!cameraOn);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
 
   useEffect(() => {
-    if (cameraError) speak("cameraClosed", lang);
-  }, [cameraError, lang]);
+    if (cameraError && cameraOn) speak("cameraClosed", lang);
+  }, [cameraError, cameraOn, lang]);
 
   useEffect(() => {
     alive.current = true;
@@ -126,37 +127,33 @@ export function Camera() {
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const { source } = await loadFile(file);
+      const { source, dark } = await loadImageFile(file);
       if (!alive.current) return;
-      const target = captureForOrientation(label, orientation, dpmm, headDots);
-      const cropped = cropToDots(source, source.width, source.height, target.width, target.height, false);
-      const dark = averageBrightness(cropped) < 60;
-      finishCapture(cropped, dark);
+      // The whole picture goes on: it is fitted to the sticker on the Looks screen.
+      setCapture({ source, orientation, dpmm, dark, fromFile: true });
+      go("looks");
     } catch {
-      setCameraError(true);
+      // A file the browser cannot read (for example HEIC on some phones): stay here, nothing breaks.
+      playOops();
+      speak("oops", lang);
     }
   };
 
-  const loadFile = async (file: File) => {
-    const url = URL.createObjectURL(file);
-    try {
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error("image load failed"));
-        el.src = url;
-      });
-      const canvas = document.createElement("canvas");
-      const maxSide = 640;
-      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      return { source: canvas };
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-  };
+  const photosButton = chooseFromPhotos && (
+    <>
+      <Btn className="cam-photos" icon="1F5BC" label={PHRASES.photos[lang]} onClick={() => pickRef.current?.click()} />
+      <input
+        ref={pickRef}
+        className="file-input"
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          void onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+    </>
+  );
 
   if (cameraError) {
     return (
@@ -164,38 +161,27 @@ export function Camera() {
         <div className="camera-error">
           <Dotty mood="asleep" />
           <p className="sr-only">{PHRASES.cameraClosed[lang]}</p>
-          <button
-            type="button"
-            className="connect-go take-photo"
-            aria-label={PHRASES.takePhoto[lang]}
-            onClick={() => fileRef.current?.click()}
-          >
-            <img src="icons/1F4F7.svg" alt="" />
-          </button>
-          <input
-            ref={fileRef}
-            className="file-input"
-            type="file"
-            accept="image/*"
-            capture="user"
-            onChange={(e) => void onFile(e.target.files?.[0])}
-          />
-          {chooseFromPhotos && (
+          {cameraOn && (
             <>
-              <Btn
-                icon="1F5BC"
-                label={pt("chooseFromPhotos", lang)}
-                onClick={() => pickRef.current?.click()}
-              />
+              <button
+                type="button"
+                className="connect-go take-photo"
+                aria-label={PHRASES.takePhoto[lang]}
+                onClick={() => fileRef.current?.click()}
+              >
+                <img src="icons/1F4F7.svg" alt="" />
+              </button>
               <input
-                ref={pickRef}
+                ref={fileRef}
                 className="file-input"
                 type="file"
                 accept="image/*"
+                capture="user"
                 onChange={(e) => void onFile(e.target.files?.[0])}
               />
             </>
           )}
+          {photosButton}
           <Btn icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
         </div>
       </main>
@@ -219,7 +205,10 @@ export function Camera() {
       </div>
 
       <div className="camera-controls">
-        <Btn className="cam-back" icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
+        <div className="cam-left">
+          <Btn className="cam-back" icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
+          {photosButton}
+        </div>
         <button
           type="button"
           className="shutter"

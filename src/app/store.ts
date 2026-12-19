@@ -13,10 +13,12 @@ import {
 } from "../storage/settings.ts";
 
 export type Capture = {
+  /** Camera: already cropped to the page at page dots. Picked file: the whole picture, fitted on the Looks screen. */
   source: HTMLCanvasElement;
   orientation: Orientation;
   dpmm: number;
   dark: boolean;
+  fromFile?: boolean;
 };
 
 export type PrintRequest = {

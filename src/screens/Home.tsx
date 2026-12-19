@@ -44,6 +44,7 @@ let restored = false;
 export function Home() {
   const setPicture = useApp((s) => s.setPicture);
   const cameraOn = useApp((s) => s.cameraOn);
+  const chooseFromPhotos = useApp((s) => s.chooseFromPhotos);
   const lang = useApp((s) => s.lang);
   const gateUntil = useApp((s) => s.gateUntil);
   const setGateUntil = useApp((s) => s.setGateUntil);
@@ -173,7 +174,8 @@ export function Home() {
     await openSketch(sketch);
   };
 
-  const cards = CARDS.filter((c) => c.key !== "camera" || cameraOn);
+  // With the camera off, the Camera card still opens the photos when parents allow them.
+  const cards = CARDS.filter((c) => c.key !== "camera" || cameraOn || chooseFromPhotos);
   const friends = FRIENDS[part === "night" ? "night" : "day"];
 
   return (
