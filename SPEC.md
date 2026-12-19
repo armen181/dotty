@@ -357,7 +357,7 @@ From `assets/icons/`, used as `<img alt="">` inside labelled buttons.
 
 Copy `reference/layout.css`. Its grids were measured, not guessed. Positions below are x, y, width, height in CSS pixels.
 
-Common to all screens: 8 px top and bottom padding plus safe areas, 12 px at the sides (20 px on tablets), `height: 100dvh`, nothing scrolls except where stated.
+Common to all screens: 8 px top and bottom padding plus safe areas, 12 px at the sides (20 px on tablets), `height: var(--app-h)`, nothing scrolls except where stated. `--app-h` is the window height, except that a small shrink (up to 120 px, same width) is ignored for 4 s: that is Android showing its bars after Back or Home, and following it would make the whole page jump (`steadyHeight.ts`, 19 December 2026).
 
 **Going back** (19 December 2026): the top-left button always goes back one step (on the camera it sits bottom left, in the row with the shutter). Back buttons show a plain left arrow; the hooked arrow ↩ means only Undo on the drawing screen. Android's Back does exactly what the top-left button does, but first closes the newest open pop-up (tray, text editor, big paper, printer sheet, delete question, throw-away mode, grown-up gate). While the printer works, Back does nothing. On the website, Back on the home screen still leaves the site; the planned Android app turns the side Back swipe off, so these buttons are the way back there.
 

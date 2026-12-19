@@ -216,7 +216,7 @@
 @media (orientation:portrait) and (max-width:599px){.tools{--btn:clamp(53px,calc((100vw - 2*var(--pad) - 30px)/6),64px);align-items:center;min-height:64px}}
 @media (orientation:portrait) and (max-width:379px){.tools{min-height:60px;margin:0 -6px}}
 @media (orientation:portrait) and (min-width:600px){.tools{gap:min(28px,calc((100vw - 2*var(--pad) - 504px)/5))}}
-@media (orientation:landscape) and (min-height:500px){.tools{--btn:clamp(56px,calc((100dvh - 150px)/6 - 8px),84px);align-items:center}}
+@media (orientation:landscape) and (min-height:500px){.tools{--btn:clamp(56px,calc((var(--app-h,100dvh) - 150px)/6 - 8px),84px);align-items:center}}
 .tools .btn.on{background:#fff;border-color:var(--ink);animation:tool-pick 420ms var(--spring)}
 .tools .btn.on img{animation:tool-alive 1.8s ease-in-out infinite}
 @keyframes tool-pick{0%{transform:translateY(0) scale(1.1,.8)}45%{transform:translateY(-12px) rotate(9deg)}100%{transform:translateY(-4px)}}

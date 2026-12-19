@@ -16,6 +16,7 @@ import "./styles/world.css";
 import { App } from "./app/App.tsx";
 import { installBackHandler } from "./app/nav.ts";
 import { requestAppFullscreen } from "./app/device.ts";
+import { keepSteadyHeight } from "./app/steadyHeight.ts";
 import { useApp } from "./app/store.ts";
 import { listenForInstallPrompt } from "./app/install.ts";
 import { playClick, unlockAudio } from "./audio/sounds.ts";
@@ -67,6 +68,9 @@ function maybeApplyUpdate() {
 useApp.subscribe((state) => {
   if (state.screen === "home") maybeApplyUpdate();
 });
+
+// Dotty keeps its size while Android shows its bars for a moment, so the page does not jump.
+keepSteadyHeight();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
