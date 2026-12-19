@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { PHRASES } from "../core/phrases.ts";
 import { playCrumple } from "../audio/sounds.ts";
 import { speak } from "../audio/voice.ts";
-import { go } from "../app/nav.ts";
+import { go, useCloser, useScreenBack } from "../app/nav.ts";
 import { createPicture } from "../app/picture.ts";
 import { useApp } from "../app/store.ts";
 import {
@@ -101,6 +101,9 @@ export function Gallery() {
   const [records, setRecords] = useState<SavedPicture[] | null>(null);
   const [throwMode, setThrowMode] = useState(false);
   const [askDelete, setAskDelete] = useState<SavedPicture | null>(null);
+  useScreenBack(() => go("home"));
+  useCloser(throwMode, () => setThrowMode(false));
+  useCloser(!!askDelete, () => setAskDelete(null));
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [showFull, setShowFull] = useState(false);
   const [throwingId, setThrowingId] = useState<string | null>(null);

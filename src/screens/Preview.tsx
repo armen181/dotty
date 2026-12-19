@@ -4,7 +4,7 @@ import { PHRASES } from "../core/phrases.ts";
 import { playMagic } from "../audio/sounds.ts";
 import { speak } from "../audio/voice.ts";
 import { bitmapToRgba } from "../core/printPipeline.ts";
-import { go } from "../app/nav.ts";
+import { go, useCloser, useScreenBack } from "../app/nav.ts";
 import { canvasHasPixels, type Picture } from "../app/picture.ts";
 import { geometryFor, sameLabel, type Label } from "../app/label.ts";
 import { composePicturePreview } from "../app/previewDom.ts";
@@ -27,6 +27,8 @@ export function Preview() {
   const printerState = usePrinterState();
   const [copies, setCopies] = useState(1);
   const [connectOpen, setConnectOpen] = useState(false);
+  useScreenBack(() => go("draw"));
+  useCloser(connectOpen, () => setConnectOpen(false));
   const pendingPrint = useRef<string | null>(null);
   const lastPreviewKey = useRef<string | null>(null);
   const [, setClock] = useState(0);

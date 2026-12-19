@@ -8,7 +8,7 @@ import { spawnFillDrops, spawnSparkle, spawnStampRing } from "../ui/particles.ts
 import { PHRASES, type PhraseKey } from "../core/phrases.ts";
 import type { BrushKind, Tool } from "../core/paintEngine.ts";
 import { createPicture, isPictureEmpty, layerCanvases, type Picture } from "../app/picture.ts";
-import { go } from "../app/nav.ts";
+import { go, useCloser, useScreenBack } from "../app/nav.ts";
 import { useApp } from "../app/store.ts";
 import { useMedia } from "../app/device.ts";
 import { savePicture } from "../storage/pictures.ts";
@@ -229,6 +229,12 @@ function DrawScreen({ picture }: { picture: Picture }) {
   useEffect(() => {
     if (tool !== "text") setSelectedText(null);
   }, [tool]);
+
+  // Back, like the buttons: close what is open, otherwise the home button (which saves).
+  useScreenBack(() => void onHome());
+  useCloser(big, () => exitBigPaper());
+  useCloser(tray !== null, () => setTray(null));
+  useCloser(!!editing, () => finishText());
 
   const chooseInk = (chosen: Ink) => {
     playCrayon(chosen.id - 1);

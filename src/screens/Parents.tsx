@@ -6,7 +6,7 @@ import { APP_VERSION } from "../app/constants.ts";
 import { isAndroid, isApple } from "../app/device.ts";
 import { useInstallAvailable, promptInstall } from "../app/install.ts";
 import { geometryFor, LABELS, normaliseLabel, rememberLabelForRoll, type Label } from "../app/label.ts";
-import { go } from "../app/nav.ts";
+import { go, useCloser, useScreenBack } from "../app/nav.ts";
 import { pt } from "../app/parentTexts.ts";
 import { colourCanvas } from "../app/picture.ts";
 import { printer, usePrinterState } from "../app/printer.ts";
@@ -20,6 +20,7 @@ import {
 } from "../storage/settings.ts";
 import { Btn } from "../ui/Btn.tsx";
 import { ConnectSheet } from "../ui/ConnectSheet.tsx";
+import { BackIcon } from "../ui/BackIcon.tsx";
 
 function LabelShape({ label, onPick }: { label: Label; onPick: (l: Label) => void }) {
   const max = 52;
@@ -143,6 +144,8 @@ export function Parents() {
   const printerState = usePrinterState();
 
   const [connectOpen, setConnectOpen] = useState(false);
+  useScreenBack(() => go("home"));
+  useCloser(connectOpen, () => setConnectOpen(false));
   const [customW, setCustomW] = useState(String(label.widthMm));
   const [customH, setCustomH] = useState(String(label.heightMm));
   const [customError, setCustomError] = useState(false);
@@ -285,7 +288,9 @@ export function Parents() {
   return (
     <main className="screen parents" data-screen="parents">
       <div className="parents-top">
-        <Btn icon="21A9" label={pt("back", lang)} onClick={() => go("home")} />
+        <Btn label={pt("back", lang)} onClick={() => go("home")}>
+          <BackIcon />
+        </Btn>
         <h1>{pt("title", lang)}</h1>
       </div>
 

@@ -15,6 +15,7 @@ import {
 import { useApp } from "../app/store.ts";
 import { colouredSketches } from "../storage/pictures.ts";
 import { Btn } from "../ui/Btn.tsx";
+import { BackIcon } from "../ui/BackIcon.tsx";
 
 export function Sketches() {
   const lang = useApp((s) => s.lang);
@@ -66,7 +67,9 @@ export function Sketches() {
   return (
     <main className="screen sketches" data-screen="sketches">
       <div className="sketch-top">
-        <Btn icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
+        <Btn label={PHRASES.goBack[lang]} onClick={() => go("home")}>
+          <BackIcon />
+        </Btn>
         <div className="cat-row" role="tablist" aria-label={PHRASES.colourIn[lang]}>
           {categories.map((c) => {
             const all = sketches?.filter((s) => s.category === c) ?? [];

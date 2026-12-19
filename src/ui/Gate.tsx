@@ -5,9 +5,11 @@ import { pt } from "../app/parentTexts.ts";
 type GateProps = {
   onPass: () => void;
   onFail: () => void;
+  /** The × button: leave without answering. */
+  onClose: () => void;
 };
 
-export function Gate({ onPass, onFail }: GateProps) {
+export function Gate({ onPass, onFail, onClose }: GateProps) {
   const lang = useApp((s) => s.lang);
   const [question] = useState(() => {
     const a = 6 + Math.floor(Math.random() * 4);
@@ -58,6 +60,9 @@ export function Gate({ onPass, onFail }: GateProps) {
   return (
     <div className="gate-backdrop">
       <div className="gate-card" role="dialog" aria-modal="true" aria-label={pt("gatePrompt", lang)}>
+        <button type="button" className="sheet-close gate-close" aria-label={pt("close", lang)} onClick={onClose}>
+          ×
+        </button>
         <p className="gate-prompt">{pt("gatePrompt", lang)}</p>
         <p className={`gate-question${wrong ? " wrong" : ""}`} aria-live="polite">
           {question.a} × {question.b} = <span className="gate-answer">{input || "?"}</span>

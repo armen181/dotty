@@ -3,7 +3,7 @@ import type { CSSProperties, PointerEvent } from "react";
 import { PHRASES, type PhraseKey } from "../core/phrases.ts";
 import { playGiggle, playHop, playMagic, unlockAudio } from "../audio/sounds.ts";
 import { sayHello, speak } from "../audio/voice.ts";
-import { go } from "../app/nav.ts";
+import { go, useCloser } from "../app/nav.ts";
 import { createPicture } from "../app/picture.ts";
 import { printer, usePrinterState } from "../app/printer.ts";
 import { loadSketches, openSketch, sketchUrl, type Sketch } from "../app/sketches.ts";
@@ -55,6 +55,8 @@ export function Home() {
   const wiggleTimer = useRef<number | undefined>(undefined);
   const [connectOpen, setConnectOpen] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
+  useCloser(connectOpen, () => setConnectOpen(false));
+  useCloser(gateOpen, () => setGateOpen(false));
   const [holding, setHolding] = useState(false);
   const [pulse, setPulse] = useState(false);
   const idleTimer = useRef<number | undefined>(undefined);
@@ -321,6 +323,7 @@ export function Home() {
             go("parents");
           }}
           onFail={() => setGateOpen(false)}
+          onClose={() => setGateOpen(false)}
         />
       )}
     </main>

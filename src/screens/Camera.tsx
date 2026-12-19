@@ -11,6 +11,7 @@ import { usePrinterState } from "../app/printer.ts";
 import { useApp } from "../app/store.ts";
 import { Btn } from "../ui/Btn.tsx";
 import { Dotty } from "../ui/Dotty.tsx";
+import { BackIcon } from "../ui/BackIcon.tsx";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -190,7 +191,9 @@ export function Camera() {
             </>
           )}
           {photosButton}
-          <Btn icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
+          <Btn label={PHRASES.goBack[lang]} onClick={() => go("home")}>
+            <BackIcon />
+          </Btn>
         </div>
       </main>
     );
@@ -214,7 +217,9 @@ export function Camera() {
 
       <div className="camera-controls">
         <div className="cam-left">
-          <Btn className="cam-back" icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("home")} />
+          <Btn className="cam-back" label={PHRASES.goBack[lang]} onClick={() => go("home")}>
+            <BackIcon />
+          </Btn>
           {photosButton}
         </div>
         <button

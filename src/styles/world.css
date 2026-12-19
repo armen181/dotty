@@ -455,3 +455,8 @@
 .zoom-btns{position:absolute;right:6px;bottom:6px;z-index:2;display:flex;gap:10px}
 .zoom-btn{--btn:56px;--c:#fff;--d:#C9C2DD}
 .zoom-btn:disabled{opacity:.4}
+
+/* ---------- going back ---------- */
+.back-icon{width:62%;height:62%}
+.gate-card{position:relative}
+.gate-close{top:8px;right:8px}

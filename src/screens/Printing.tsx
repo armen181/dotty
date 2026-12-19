@@ -9,7 +9,7 @@ import { spawnConfetti } from "../ui/particles.ts";
 import { PHRASES, type PhraseKey } from "../core/phrases.ts";
 import { bitmapToRgba, coverage } from "../core/printPipeline.ts";
 import { PrintFailure, type PrintProblem } from "../core/printerService.ts";
-import { go } from "../app/nav.ts";
+import { go, useScreenBack } from "../app/nav.ts";
 import { canvasHasPixels } from "../app/picture.ts";
 import { composePicturePreview, printBitmap } from "../app/previewDom.ts";
 import { printer, usePrinterState } from "../app/printer.ts";
@@ -77,6 +77,10 @@ function PrintingJob({ request }: { request: PrintRequest }) {
   const [showTech, setShowTech] = useState(false);
   const [tooHotLeft, setTooHotLeft] = useState(0);
   const [showButtons, setShowButtons] = useState(false);
+  // Back waits while the printer works; once the buttons show, it goes home like the home button.
+  useScreenBack(() => {
+    if (showButtons) go("home");
+  });
   const [miniUrl, setMiniUrl] = useState("");
   const [stripUrl, setStripUrl] = useState("");
   const [readyUrl, setReadyUrl] = useState("");

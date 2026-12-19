@@ -4,13 +4,14 @@ import type { PhotoLook } from "../core/photoLooks.ts";
 import { PHRASES } from "../core/phrases.ts";
 import { speak } from "../audio/voice.ts";
 import { geometryFor } from "../app/label.ts";
-import { go } from "../app/nav.ts";
+import { go, useScreenBack } from "../app/nav.ts";
 import { applyPhotoLook, lookBitsFor } from "../app/photo.ts";
 import { drawFramed, MAX_ZOOM, minZoom, moveBy, startFrame, zoomBy, type Frame } from "../app/framing.ts";
 import { createPicture } from "../app/picture.ts";
 import { usePrinterState } from "../app/printer.ts";
 import { useApp } from "../app/store.ts";
 import { Btn } from "../ui/Btn.tsx";
+import { BackIcon } from "../ui/BackIcon.tsx";
 
 const LOOK_ORDER: PhotoLook[] = ["photo", "comic", "colourIn"];
 
@@ -65,6 +66,7 @@ export function Looks() {
   const setCapture = useApp((s) => s.setCapture);
   const printerState = usePrinterState();
   const [look, setLook] = useState<PhotoLook>("photo");
+  useScreenBack(() => go("camera"));
   /** A picked file is fitted here: `frame` follows the finger, `settled` updates the three small looks. */
   const [frame, setFrame] = useState<Frame | null>(() =>
     capture?.fromFile ? startFrame(capture.source.width, capture.source.height) : null,
@@ -191,7 +193,9 @@ export function Looks() {
     <main className={`screen prev looks-screen${adjustable ? " adjust" : ""}`} data-screen="looks">
       <div className="top">
         <div className="l">
-          <Btn icon="21A9" label={PHRASES.goBack[lang]} onClick={() => go("camera")} />
+          <Btn label={PHRASES.goBack[lang]} onClick={() => go("camera")}>
+            <BackIcon />
+          </Btn>
         </div>
         {capture.dark && (
           <div className="r dark-warning" role="status" aria-label={PHRASES.tooDark[lang]}>
