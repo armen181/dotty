@@ -249,11 +249,16 @@ await check("the installed app, already full screen, is not asked again (no noti
   assert.equal(calls, 0);
 });
 
-await check("the installed app still showing the phone's bars goes full screen on the first tap", async () => {
+await check("the installed app still showing the phone's bars: full screen on and off, so its own full screen takes over and Back works", async () => {
   const installed = () => {
     window.__fsCalls = 0;
+    window.__exitCalls = 0;
     Element.prototype.requestFullscreen = function () {
       window.__fsCalls++;
+      return Promise.resolve();
+    };
+    document.exitFullscreen = () => {
+      window.__exitCalls++;
       return Promise.resolve();
     };
     const original = window.matchMedia;
@@ -267,9 +272,9 @@ await check("the installed app still showing the phone's bars goes full screen o
   const { context, page, cdp } = await open({ ua: ANDROID, init: installed });
   await tapAt(cdp, 40, 300);
   await sleep(800);
-  const calls = await page.evaluate(() => window.__fsCalls);
+  const calls = await page.evaluate(() => [window.__fsCalls, window.__exitCalls]);
   await context.close();
-  assert.equal(calls, 1);
+  assert.deepEqual(calls, [1, 1], "asked once, left again at once");
 });
 
 await check("parents can switch full screen off", async () => {

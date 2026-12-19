@@ -28,13 +28,17 @@ export function fillsScreen(innerW: number, innerH: number, screenW: number, scr
 }
 
 let fullscreenThisVisit = false;
+/** How long the browser's full screen stays on in the installed app before the app's own one takes over. */
+const INSTALLED_HANDOVER_MS = 300;
 
 /**
  * Android only, and at most once per visit: every time a page enters full screen the browser shows how to leave it,
  * and a page cannot hide that notice. If the child, a printer list or the photo picker leaves full screen, it stays
  * so until the app is opened again. The installed app (manifest display "fullscreen") is not asked while it really
  * fills the screen. Some phones open it with their bars still showing and only hide them after the app has been in
- * the background: then the first tap asks, so it is full screen at once (the notice may show that one time).
+ * the background, or after the browser's full screen has ended. So there the first tap turns the browser's full
+ * screen on and right off again: the app's own full screen takes over, and Back keeps working as Back (while the
+ * browser's full screen is on, Android's Back only leaves it).
  */
 export function requestAppFullscreen(allowed = true): void {
   if (!allowed || fullscreenThisVisit || !isAndroid() || document.fullscreenElement) return;
@@ -44,9 +48,11 @@ export function requestAppFullscreen(allowed = true): void {
     .requestFullscreen?.({ navigationUI: "hide" })
     .then(() => {
       fullscreenThisVisit = true;
+      if (installed) setTimeout(() => void document.exitFullscreen?.().catch(() => {}), INSTALLED_HANDOVER_MS);
     })
     .catch(() => {});
 }
+
 
 /** Re-renders when a media query starts or stops matching. */
 export function useMedia(query: string): boolean {
