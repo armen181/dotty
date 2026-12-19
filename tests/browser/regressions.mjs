@@ -142,7 +142,7 @@ await check("line stays visible under the finger after a visit to the preview", 
   assert.ok(ink > 500, `pixels shown while the finger is down: ${ink}`);
 });
 
-await check("back button during a print keeps Print usable and counts the sticker", async () => {
+await check("Back during a print waits; the print finishes, counts the sticker and Print stays usable", async () => {
   const { context, page, cdp } = await open({ query: "?sim=1" });
   await openDraw(page, cdp);
   await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
@@ -157,9 +157,15 @@ await check("back button during a print keeps Print usable and counts the sticke
   await tap(cdp, page.locator(".label-choice").first());
   await page.locator(".screen.printing").waitFor({ timeout: 10000 });
   await sleep(900);
+  // Back while the printer works does nothing (19 December 2026): the child stays with the print.
   await page.goBack();
+  await sleep(500);
+  const during = await page.locator("main.screen").getAttribute("data-screen");
+  await page.locator('main[data-screen="printing"][data-stage="done"]').waitFor({ timeout: 30000 });
+  await page.locator('.print-actions [data-action="home"]').waitFor({ timeout: 5000 });
+  await tap(cdp, page.locator('.print-actions [data-action="home"]'));
   await page.locator(".screen.home").waitFor();
-  await sleep(11000);
+  await sleep(600);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("dotty.dailyCount") ?? "{}").count);
   await openDraw(page, cdp);
   await stroke(page, cdp, [0.2, 0.2], [0.8, 0.3]);
@@ -168,6 +174,7 @@ await check("back button during a print keeps Print usable and counts the sticke
   await sleep(1200);
   const disabled = await page.locator(".prev .big").isDisabled();
   await context.close();
+  assert.equal(during, "printing", "Back waits while printing");
   assert.equal(disabled, false, "Print stays locked");
   assert.equal(stored, 1, `sticker counted: ${stored}`);
 });
