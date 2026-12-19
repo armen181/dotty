@@ -66,7 +66,7 @@ export function useMedia(query: string): boolean {
   );
 }
 
-/** Keep the screen awake while `active` (Draw, Printing), re-asking after returning from the background. */
+/** Keep the screen awake while `active` (the whole app, see App.tsx), re-asking after returning from the background. */
 export function useWakeLock(active: boolean): void {
   useEffect(() => {
     if (!active || !("wakeLock" in navigator)) return;

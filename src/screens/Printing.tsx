@@ -9,7 +9,6 @@ import { spawnConfetti } from "../ui/particles.ts";
 import { PHRASES, type PhraseKey } from "../core/phrases.ts";
 import { bitmapToRgba, coverage } from "../core/printPipeline.ts";
 import { PrintFailure, type PrintProblem } from "../core/printerService.ts";
-import { useWakeLock } from "../app/device.ts";
 import { go } from "../app/nav.ts";
 import { canvasHasPixels } from "../app/picture.ts";
 import { composePicturePreview, printBitmap } from "../app/previewDom.ts";
@@ -59,7 +58,6 @@ function PrintingJob({ request }: { request: PrintRequest }) {
   const beginPrinting = useApp((s) => s.beginPrinting);
   const endPrinting = useApp((s) => s.endPrinting);
   const printerState = usePrinterState();
-  useWakeLock(true);
 
   const job = useMemo(() => {
     const preview = composePicturePreview(request.picture, request.label, request.dpmm, request.headDots);

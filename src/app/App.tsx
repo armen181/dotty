@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { Screen } from "./nav.ts";
 import { playWhoosh } from "../audio/sounds.ts";
 import { useApp } from "./store.ts";
+import { useWakeLock } from "./device.ts";
 import { Draw } from "../screens/Draw.tsx";
 import { Home } from "../screens/Home.tsx";
 import { Camera } from "../screens/Camera.tsx";
@@ -27,6 +28,8 @@ const WORLDS: Record<Screen, string> = {
 
 export function App() {
   const screen = useApp((s) => s.screen);
+  // The phone does not go dark or lock while Dotty is open (it is released when Dotty is in the background).
+  useWakeLock(true);
   const tap = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   useEffect(() => {
     const onDown = (e: PointerEvent) => {

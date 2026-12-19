@@ -91,6 +91,7 @@ try {
   {
     const { context, page } = await newPage();
     await page.waitForTimeout(550);
+    assert.ok((await page.evaluate(() => window.__wake.requests)) >= 1, "the screen is kept awake already on the home screen");
     const card = await boxOf(page.getByRole("button", { name: "Draw", exact: true }));
     await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
     await page.locator(".screen.draw .sheet").waitFor();
@@ -137,7 +138,7 @@ try {
     await page.locator(".screen.prev .label").waitFor();
     const zeroAfter = await page.evaluate(() => window.__zeroedCanvases);
     assert.ok(zeroAfter > zeroBefore, "live page canvas width set to 0 when leaving Draw");
-    assert.ok((await page.evaluate(() => window.__wake.releases)) >= 1, "wake lock released when leaving Draw");
+    assert.equal(await page.evaluate(() => window.__wake.releases), 0, "the screen stays awake while Dotty is open, on every screen");
     await checkTouchTargets(page, ".screen.prev");
     await page.locator(".prev .top .btn").click();
     await page.locator(".screen.draw .sheet canvas").first().waitFor();

@@ -10,7 +10,7 @@ import type { BrushKind, Tool } from "../core/paintEngine.ts";
 import { createPicture, isPictureEmpty, layerCanvases, type Picture } from "../app/picture.ts";
 import { go } from "../app/nav.ts";
 import { useApp } from "../app/store.ts";
-import { useMedia, useWakeLock } from "../app/device.ts";
+import { useMedia } from "../app/device.ts";
 import { savePicture } from "../storage/pictures.ts";
 import { Btn } from "../ui/Btn.tsx";
 import { BigPaperIcon } from "../ui/BigPaperIcon.tsx";
@@ -103,7 +103,6 @@ function DrawScreen({ picture }: { picture: Picture }) {
   const undoAnimTimer = useRef<number | undefined>(undefined);
   const lang = useApp((s) => s.lang);
 
-  useWakeLock(true);
   /** A phone on its side: the paper fills the height, so Dotty stands next to the tools instead of behind the paper. */
   const lowScreen = useMedia("(orientation: landscape) and (max-height: 499px)");
 
