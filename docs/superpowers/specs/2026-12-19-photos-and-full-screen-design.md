@@ -36,6 +36,7 @@ Date: 19 December 2026. Branch: `playful-world`. The product owner asked for it 
 - In the browser it asks **once per visit**, on the first tap at home. If the child, a printer list or the photo picker leaves full screen, it stays that way until the app is opened again.
 - A new parents switch, **"Full screen"** (on by default, shown on Android only), turns it off completely.
 - The recommendation to parents is to install the app (parents area), which gives full screen with no notice.
+- *Added after trying it on the product owner's phone:* the installed app opened with the phone's bars still showing, and became full screen only after being in the background. Now the first tap asks for full screen when the window does not fill the screen (`fillsScreen`), even in the installed app; the notice may show that one time. The product owner chose this over never seeing the notice.
 
 ## 3. Checks
 

@@ -249,6 +249,29 @@ await check("the installed app, already full screen, is not asked again (no noti
   assert.equal(calls, 0);
 });
 
+await check("the installed app still showing the phone's bars goes full screen on the first tap", async () => {
+  const installed = () => {
+    window.__fsCalls = 0;
+    Element.prototype.requestFullscreen = function () {
+      window.__fsCalls++;
+      return Promise.resolve();
+    };
+    const original = window.matchMedia;
+    window.matchMedia = (query) =>
+      query.includes("display-mode: fullscreen")
+        ? { matches: true, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }
+        : original.call(window, query);
+    // The phone is taller than the page: its status and navigation bars still show.
+    Object.defineProperty(screen, "height", { get: () => 990 });
+  };
+  const { context, page, cdp } = await open({ ua: ANDROID, init: installed });
+  await tapAt(cdp, 40, 300);
+  await sleep(800);
+  const calls = await page.evaluate(() => window.__fsCalls);
+  await context.close();
+  assert.equal(calls, 1);
+});
+
 await check("parents can switch full screen off", async () => {
   const off = () => {
     localStorage.setItem("dotty.settings", JSON.stringify({ version: 2, fullScreen: false }));

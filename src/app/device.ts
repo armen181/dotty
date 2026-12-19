@@ -19,17 +19,27 @@ export const isIOS = (): boolean => /iPad|iPhone|iPod/.test(navigator.userAgent)
 export const isIOSNonSafari = (): boolean =>
   isIOS() && /CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
 
+/** True when the page covers the whole display, so no status or navigation bar is showing. */
+export function fillsScreen(innerW: number, innerH: number, screenW: number, screenH: number, slack = 12): boolean {
+  return (
+    Math.min(innerW, innerH) >= Math.min(screenW, screenH) - slack &&
+    Math.max(innerW, innerH) >= Math.max(screenW, screenH) - slack
+  );
+}
+
 let fullscreenThisVisit = false;
 
 /**
  * Android only, and at most once per visit: every time a page enters full screen the browser shows how to leave it,
  * and a page cannot hide that notice. If the child, a printer list or the photo picker leaves full screen, it stays
- * so until the app is opened again. The installed app (manifest display "fullscreen") is full screen already and
- * is never asked, so it shows no notice at all.
+ * so until the app is opened again. The installed app (manifest display "fullscreen") is not asked while it really
+ * fills the screen. Some phones open it with their bars still showing and only hide them after the app has been in
+ * the background: then the first tap asks, so it is full screen at once (the notice may show that one time).
  */
 export function requestAppFullscreen(allowed = true): void {
   if (!allowed || fullscreenThisVisit || !isAndroid() || document.fullscreenElement) return;
-  if (matchMedia("(display-mode: fullscreen)").matches) return;
+  const installed = matchMedia("(display-mode: fullscreen)").matches;
+  if (installed && fillsScreen(innerWidth, innerHeight, screen.width, screen.height)) return;
   void document.documentElement
     .requestFullscreen?.({ navigationUI: "hide" })
     .then(() => {
