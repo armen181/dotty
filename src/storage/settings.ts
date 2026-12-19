@@ -98,8 +98,9 @@ export function loadSettings(): Settings {
       typeof parsed.dailyLimit === "number" && dailyChoices.includes(parsed.dailyLimit)
         ? parsed.dailyLimit
         : defaults.dailyLimit;
-    // Version 1 saved "choose from photos" as false only because that was the default then: it is on now.
-    const before2 = parsed.version !== 2;
+    // Version 1 saved "choose from photos" as false only because that was the default then: it is on now,
+    // except for families who had switched the camera off (the Camera card would come back with the photos).
+    const before2 = (typeof parsed.version === "number" ? parsed.version : 1) < 2;
     return {
       version: 2,
       lang: isLang(parsed.lang) ? parsed.lang : defaults.lang,
@@ -108,8 +109,11 @@ export function loadSettings(): Settings {
       copiesLimit: Math.round(clamp(parsed.copiesLimit, 1, 5, defaults.copiesLimit)),
       dailyLimit,
       cameraOn: typeof parsed.cameraOn === "boolean" ? parsed.cameraOn : defaults.cameraOn,
-      chooseFromPhotos:
-        !before2 && typeof parsed.chooseFromPhotos === "boolean" ? parsed.chooseFromPhotos : defaults.chooseFromPhotos,
+      chooseFromPhotos: before2
+        ? parsed.cameraOn !== false
+        : typeof parsed.chooseFromPhotos === "boolean"
+          ? parsed.chooseFromPhotos
+          : defaults.chooseFromPhotos,
       fullScreen: typeof parsed.fullScreen === "boolean" ? parsed.fullScreen : defaults.fullScreen,
       density: Math.round(clamp(parsed.density, 1, 5, defaults.density)),
       alignmentX: quarter(parsed.alignmentX, defaults.alignmentX),

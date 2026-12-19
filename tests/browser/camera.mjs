@@ -142,7 +142,9 @@ try {
     await page.locator(".camera-error").waitFor();
     assert.equal(await page.locator(".camera-error .dotty-asleep").count(), 1, "Dotty closes eyes");
     assert.ok((await page.locator(".camera-error .sr-only").textContent()).length > 0, "cameraClosed phrase");
-    const input = page.locator('input[type="file"]');
+    // The device's own camera, and Photos (on by default since 19 December 2026).
+    assert.equal(await page.locator('input[type="file"]').count(), 2);
+    const input = page.locator('input[type="file"][capture]');
     assert.equal(await input.count(), 1);
     assert.equal(await input.getAttribute("accept"), "image/*");
     assert.equal(await input.getAttribute("capture"), "user");
@@ -156,7 +158,7 @@ try {
     await page.locator(".camera-error").waitFor();
     // Dark image shows sun icon and tooDark phrase, not blocking.
     const darkSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#0a0a0a"/></svg>`;
-    await page.locator('input[type="file"]').setInputFiles({ name: "dark.svg", mimeType: "image/svg+xml", buffer: Buffer.from(darkSvg) });
+    await page.locator('input[type="file"][capture]').setInputFiles({ name: "dark.svg", mimeType: "image/svg+xml", buffer: Buffer.from(darkSvg) });
     await page.locator(".looks-screen").waitFor({ timeout: 8000 });
     await page.locator(".dark-warning").waitFor();
     assert.equal(await page.locator(".dark-warning .sun-icon").count(), 1, "sun icon shown");

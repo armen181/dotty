@@ -41,7 +41,24 @@ async function makeFiles() {
   writeFileSync(wide, Buffer.from(png, "base64"));
   const broken = join(dir, "broken.png");
   writeFileSync(broken, "this is not a picture");
-  return { wide, broken };
+  const page2 = await browser.newPage();
+  const darkPng = await page2.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 800;
+    c.height = 600;
+    const g = c.getContext("2d");
+    g.fillStyle = "#151515";
+    g.fillRect(0, 0, 800, 600);
+    g.fillStyle = "#ffd21f";
+    g.beginPath();
+    g.arc(400, 300, 60, 0, 7);
+    g.fill();
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await page2.close();
+  const dark = join(dir, "night.png");
+  writeFileSync(dark, Buffer.from(darkPng, "base64"));
+  return { wide, broken, dark };
 }
 const files = await makeFiles();
 
@@ -89,6 +106,51 @@ async function drag(cdp, [x0, y0], [x1, y1]) {
   await touch(cdp, "touchEnd", []);
   await sleep(400);
 }
+
+/** Records what Dotty says (the test browser has no voices of its own). */
+const voiceSpy = () => {
+  window.__said = [];
+  window.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+    }
+  };
+  SpeechSynthesis.prototype.speak = function (u) {
+    window.__said.push(u.text);
+  };
+  SpeechSynthesis.prototype.cancel = () => {};
+  Object.defineProperty(SpeechSynthesis.prototype, "getVoices", { value: () => [{ lang: "en-US", name: "x" }] });
+};
+
+await check("a family that had switched the camera off keeps it off after the update", async () => {
+  const { context, page } = await open({ settings: { version: 1, lang: "en", cameraOn: false, chooseFromPhotos: false } });
+  const card = await button(page, "Camera").count();
+  await context.close();
+  assert.equal(card, 0, "no Camera card, so no photos either");
+});
+
+await check("Photos waits while the camera counts down", async () => {
+  const { context, page } = await open();
+  await openCamera(page);
+  await button(page, "Take a photo").click();
+  await sleep(400);
+  const disabled = await button(page, "Photos").isDisabled();
+  await context.close();
+  assert.equal(disabled, true);
+});
+
+await check("a dark picture from the device does not ask for more light", async () => {
+  const { context, page } = await open({ init: voiceSpy });
+  await openCamera(page);
+  await pick(page, files.dark);
+  await page.locator('[data-screen="looks"]').waitFor();
+  await sleep(600);
+  const sun = await page.locator(".dark-warning").count();
+  const said = await page.evaluate(() => window.__said);
+  await context.close();
+  assert.equal(sun, 0, "no sun sign");
+  assert.ok(!said.some((t) => /light/i.test(t)), `Dotty said: ${JSON.stringify(said)}`);
+});
 
 await check("the camera screen has a Photos button, on by default", async () => {
   const { context, page } = await open();
@@ -142,10 +204,13 @@ await check("pick a wide picture, move and zoom it to fit, then decorate and pri
   await page.locator('[data-screen="looks"]').waitFor();
   await sleep(500);
   const filled = await dots(page);
+  const tile = () => page.locator('.look[data-look="photo"] canvas').evaluate((c) => c.toDataURL());
+  const tileBefore = await tile();
   const label = await boxOf(page.locator(".looks-screen .roll .label"));
   const mid = [label.x + label.width / 2, label.y + label.height / 2];
   await drag(cdp, mid, [mid[0] + 120, mid[1]]);
   const moved = await dots(page);
+  const tileAfter = await tile();
   for (let i = 0; i < 12 && !(await button(page, "Smaller").isDisabled()); i++) {
     await button(page, "Smaller").click();
     await sleep(120);
@@ -155,15 +220,22 @@ await check("pick a wide picture, move and zoom it to fit, then decorate and pri
   await button(page, "Bigger").click();
   await sleep(300);
   const bigger = await dots(page);
+  // Back to the whole picture, so the page gets white paper above and below it.
+  await button(page, "Smaller").click();
+  await sleep(300);
   await page.locator(".looks-screen .big").click();
   await page.locator('[data-screen="draw"]').waitFor();
   await sleep(500);
   const photoLayer = await page.evaluate(() => {
     const c = document.querySelector('canvas[data-layer="photo"]');
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-    let black = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && d[i] < 50) black++;
-    return black;
+    let black = 0, top = 0;
+    for (let p = 0; p < d.length / 4; p++) {
+      if (d[p * 4 + 3] === 0 || d[p * 4] >= 50) continue;
+      black++;
+      if (p / c.width < c.height * 0.1) top++;
+    }
+    return { black, top };
   });
   await button(page, "Print!").click();
   await page.locator('[data-screen="preview"]').waitFor();
@@ -180,25 +252,24 @@ await check("pick a wide picture, move and zoom it to fit, then decorate and pri
   assert.equal(whole.top, 0, "whole picture: white paper above it");
   assert.ok(whole.all > 1000, "the picture is still there");
   assert.notEqual(bigger.hash, whole.hash, "Bigger zooms in again");
-  assert.ok(photoLayer > 1000, `the photo is on the page: ${photoLayer}`);
+  assert.notEqual(tileAfter, tileBefore, "the small looks follow when the finger lifts");
+  assert.ok(photoLayer.black > 1000, `the photo is on the page: ${photoLayer.black}`);
+  assert.equal(photoLayer.top, 0, "the page gets the picture as fitted, not stretched");
   assert.ok(printed > 1000, `and in the print: ${printed}`);
 });
 
 await check("a file that is not a picture: Dotty says oops and the camera stays", async () => {
-  const spy = () => {
-    window.__said = [];
-    const original = window.speechSynthesis?.speak?.bind(window.speechSynthesis);
-    if (window.speechSynthesis) window.speechSynthesis.speak = (u) => (window.__said.push(u.text), original?.(u));
-  };
-  const { context, page } = await open({ init: spy });
+  const { context, page } = await open({ init: voiceSpy });
   await openCamera(page);
   await pick(page, files.broken);
   await sleep(800);
   const screen = await page.locator("main.screen").getAttribute("data-screen");
   const errorScreen = await page.locator(".camera-error").count();
+  const said = await page.evaluate(() => window.__said);
   await context.close();
   assert.equal(screen, "camera");
   assert.equal(errorScreen, 0, "the camera is not switched off");
+  assert.ok(said.includes("Oops! Let's try again."), `Dotty said: ${JSON.stringify(said)}`);
 });
 
 await browser.close();

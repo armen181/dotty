@@ -177,6 +177,7 @@ export const PARENT_TEXTS = {
     de: "Installiere Dotty auf diesem Gerät, um im Vollbild ohne Browserleisten zu zeichnen.",
   },
   fullScreen: { en: "Full screen", hy: "Ամբողջ էկրան", ru: "Полный экран", de: "Vollbild" },
+  fullScreenOn: { en: "Open in full screen", hy: "Բացել ամբողջ էկրանով", ru: "Открывать на весь экран", de: "Im Vollbild öffnen" },
   fullScreenHint: {
     en: "The browser always shows how to leave full screen; a web page cannot hide that. The installed app opens in full screen without it.",
     hy: "Զննարկիչը միշտ ցույց է տալիս, թե ինչպես դուրս գալ ամբողջ էկրանից․ կայքը չի կարող դա թաքցնել։ Տեղադրված հավելվածը բացվում է ամբողջ էկրանով՝ առանց այդ հուշման։",

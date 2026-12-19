@@ -195,6 +195,31 @@ try {
     await context.close();
   }
 
+  // Android: the Full screen switch saves at once and leaves full screen at once.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 412, height: 915 },
+      hasTouch: true,
+      isMobile: true,
+      userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36",
+    });
+    const page = await context.newPage();
+    await gotoApp(page, preview.url);
+    await page.evaluate(() => document.documentElement.requestFullscreen());
+    await openParents(page);
+    const toggle = page.locator(".parent-check").filter({ hasText: "Open in full screen" }).locator("input");
+    assert.equal(await toggle.isChecked(), true, "on by default");
+    await toggle.uncheck();
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => ({
+      saved: JSON.parse(localStorage.getItem("dotty.settings")).fullScreen,
+      full: !!document.fullscreenElement,
+    }));
+    assert.deepEqual(after, { saved: false, full: false });
+    console.log("full screen switch ok");
+    await context.close();
+  }
+
   // Refused camera with choose-from-photos setting shows the extra pick button.
   {
     const settings = {

@@ -124,12 +124,14 @@ export function Camera() {
     await captureVideo();
   };
 
-  const onFile = async (file: File | undefined) => {
+  /** `fresh`: just taken with the device's own camera app. Only then can "find more light" help. */
+  const onFile = async (file: File | undefined, fresh = false) => {
     if (!file) return;
     try {
-      const { source, dark } = await loadImageFile(file);
+      const { source } = await loadImageFile(file);
       if (!alive.current) return;
       // The whole picture goes on: it is fitted to the sticker on the Looks screen.
+      const dark = fresh && averageBrightness(source) < 60;
       setCapture({ source, orientation, dpmm, dark, fromFile: true });
       go("looks");
     } catch {
@@ -141,7 +143,13 @@ export function Camera() {
 
   const photosButton = chooseFromPhotos && (
     <>
-      <Btn className="cam-photos" icon="1F5BC" label={PHRASES.photos[lang]} onClick={() => pickRef.current?.click()} />
+      <Btn
+        className="cam-photos"
+        icon="1F5BC"
+        label={PHRASES.photos[lang]}
+        disabled={countdown !== null}
+        onClick={() => pickRef.current?.click()}
+      />
       <input
         ref={pickRef}
         className="file-input"
@@ -177,7 +185,7 @@ export function Camera() {
                 type="file"
                 accept="image/*"
                 capture="user"
-                onChange={(e) => void onFile(e.target.files?.[0])}
+                onChange={(e) => void onFile(e.target.files?.[0], true)}
               />
             </>
           )}

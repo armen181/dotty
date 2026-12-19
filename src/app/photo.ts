@@ -50,7 +50,7 @@ export function averageBrightness(canvas: HTMLCanvasElement): number {
 }
 
 /** A picked picture, scaled down to at most 2048 px on its long side. Rejects files the browser cannot read. */
-export async function loadImageFile(file: File): Promise<{ source: HTMLCanvasElement; dark: boolean }> {
+export async function loadImageFile(file: File): Promise<{ source: HTMLCanvasElement }> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -66,7 +66,7 @@ export async function loadImageFile(file: File): Promise<{ source: HTMLCanvasEle
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
     canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return { source: canvas, dark: averageBrightness(canvas) < 60 };
+    return { source: canvas };
   } finally {
     URL.revokeObjectURL(url);
   }

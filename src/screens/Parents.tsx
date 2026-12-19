@@ -552,8 +552,15 @@ export function Parents() {
           <section className="parent-card">
             <h2>{pt("fullScreen", lang)}</h2>
             <label className="parent-check">
-              <input type="checkbox" checked={fullScreen} onChange={(e) => setFullScreen(e.target.checked)} />
-              <span>{pt("fullScreen", lang)}</span>
+              <input
+                type="checkbox"
+                checked={fullScreen}
+                onChange={(e) => {
+                  setFullScreen(e.target.checked);
+                  if (!e.target.checked && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+                }}
+              />
+              <span>{pt("fullScreenOn", lang)}</span>
             </label>
             <p className="parent-hint">{pt("fullScreenHint", lang)}</p>
           </section>
